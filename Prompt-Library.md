@@ -146,7 +146,8 @@ you want → the agent proposes the exact transaction → you review the hash
 
 **Fund with fiat, then trade**
 > I have no XRP. Help me buy $100 worth with my card, then we'll trade.
-- If you've installed the optional companion `changelly_buy` skill, it
+- If you've installed the optional companion
+  [`changelly_buy`](https://github.com/terramike/changelly-buy) skill, it
   gives a spot estimate + prefilled
   buy link. You complete KYC/payment on Changelly; when the XRP lands,
   the trading ceremony takes over. (Card buy is link generation only —
