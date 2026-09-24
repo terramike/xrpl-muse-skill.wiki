@@ -1,0 +1,64 @@
+# xrpl-muse-skill wiki
+
+Trade the XRP Ledger from your terminal — any token pair — with a hard safety
+boundary between **proposing** a trade and **signing** it.
+
+```
+You (prompt) → xrpl-trade (proposes, never signs) → you (review the hash)
+→ xrpl-sign --approve (policy checks → sign → submit → validated result)
+```
+
+Nothing moves without a human approving the exact proposal hash. The agent
+that talks to you can never sign — it never even sees your seed.
+
+## Start here
+
+- **New?** Read [[User Guide]] — install, set up a testnet wallet, place
+  your first (play-money) trade in about 10 minutes.
+- **Want to trade?** Copy a prompt from the [[Prompt Library]] — market
+  orders, limit orders, offer management, payments, and power combos.
+- **Want the details?** [[Command Reference]] lists every flag;
+  [[Technical Reference]] documents the envelope format, policy schema,
+  and verification pipeline; [[Security]] states the trust model honestly.
+- **Stuck?** [[FAQ]].
+
+## 30-second quickstart
+
+```bash
+# 1. Install
+git clone https://github.com/terramike/xrpl-muse-skill.git
+cd xrpl-muse-skill && ./install.sh
+
+# 2. Practice wallet (free play money, no seed involved)
+xrpl-trade setup                    # address + network only
+xrpl-trade faucet --network testnet # fund it
+
+# 3. Your first proposal (nothing is submitted)
+xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
+# → prints the full ceremony + proposal hash
+# → NOTHING moves until a human approves that exact hash
+```
+
+## What this skill is (and isn't)
+
+- **It is** a propose → approve → sign machine for XRPL `OfferCreate`,
+  `OfferCancel`, `TrustSet`, and `Payment` transactions, with policy-gated
+  limits, book-quality checks, and an audit trail.
+- **It isn't** a trading bot. There is no autonomy, no scheduling, no
+  "watch the market and buy the dip." Every single transaction needs your
+  explicit approval of its exact hash.
+- **It isn't** an exchange account. Your keys stay yours; the seed lives
+  only in your secret manager / vault, never in a config file.
+
+## Wiki map
+
+| Page | For |
+|---|---|
+| [[User Guide]] | Setup, policy, pairs, the ceremony, funding with fiat |
+| [[Prompt Library]] | Copy-paste prompts that show what the skill can do |
+| [[Command Reference]] | Every command and flag, with examples |
+| [[Technical Reference]] | Envelope format, policy schema, internals |
+| [[Security]] | Trust model, platform boundary, advisories |
+| [[FAQ]] | Troubleshooting and honest answers |
+
+*This wiki documents v0.4.x (current release: v0.4.0).*
