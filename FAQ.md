@@ -13,7 +13,7 @@ your secret manager or vault provides it at signing time, after you
 confirm. If anyone tells you to paste a seed into chat or a config file,
 that's a scam.
 
-**Do I need the Changelly buy skill?**
+**Do I need the [Changelly buy skill](https://github.com/terramike/changelly-buy)?**
 No — it's an optional companion. If your wallet already has XRP, skip it.
 If not, it generates a card-buy link so you can fund the wallet first.
 (See [[Prompt Library]] → Power combos.)
