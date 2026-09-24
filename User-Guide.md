@@ -116,8 +116,9 @@ way.
 
 ## Fund with fiat (optional)
 
-No XRP yet? If you've installed the optional companion `changelly_buy`
-skill, it generates a card-buy link
+No XRP yet? If you've installed the optional companion
+[`changelly_buy`](https://github.com/terramike/changelly-buy) skill, it
+generates a card-buy link
 (buy XRP with a credit/debit card via Changelly). It's link generation
 only — outside the propose → approve → sign boundary, never touches your
 seed. Once the XRP lands in your wallet, trade it here. See the
