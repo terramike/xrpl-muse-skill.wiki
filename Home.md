@@ -11,6 +11,16 @@ You (prompt) → xrpl-trade (proposes, never signs) → you (review the hash)
 Nothing moves without a human approving the exact proposal hash. The agent
 that talks to you can never sign — it never even sees your seed.
 
+## Install with your agent
+
+New here? Copy-paste this into your Muse (or any agent with a terminal):
+
+```
+Install the xrpl-muse-skill from https://github.com/terramike/xrpl-muse-skill — clone the repo and run ./install.sh (requires Python 3.10+). Set it up on testnet: `xrpl-trade setup`, `xrpl-sign init-policy`, then fund the practice wallet with `xrpl-trade faucet --network testnet`. Read the User Guide at https://github.com/terramike/xrpl-muse-skill/wiki/User-Guide before proposing any trade. Never ask me for my seed, and never submit anything without me approving the exact proposal hash first.
+```
+
+Prefer the manual path? See the 30-second quickstart below.
+
 ## Start here
 
 - **New?** Read [[User Guide]] — install, set up a testnet wallet, place
