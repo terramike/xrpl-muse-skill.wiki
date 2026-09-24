@@ -1,0 +1,119 @@
+# Command Reference
+
+Two programs. `xrpl-trade` **proposes** (never signs, never sees the seed).
+`xrpl-sign` **signs** (only with human `--approve` for an exact hash).
+Global flag: `--network {mainnet,testnet,devnet}` overrides the configured
+network for reads.
+
+Conventions: `--amount` is always **BASE** units, `--price` is always
+**QUOTE per BASE**. Bare `buy`/`sell` default to the `XRP/RLUSD` pair.
+
+## Reading (no seed, no proposals, no approval)
+
+**`balance [address]`** — XRP + trustline balances.
+```bash
+xrpl-trade balance
+xrpl-trade balance r9e34ga9YxYHYoCe7UtWWpuLjp4iKs3gkB
+```
+
+**`quote --pair P [--limit N]`** — order book top-of-book for any pair.
+```bash
+xrpl-trade quote --pair XRP/RLUSD
+xrpl-trade quote --pair ARMY/XRP --limit 10
+# explicit issuers also work:
+xrpl-trade quote --base FUZZY --base-issuer r… --quote XRP
+```
+
+**`pairs`** — list approved pairs from `~/.xrpl/approved.json`.
+```bash
+xrpl-trade pairs
+```
+
+**`inspect-token --currency C --issuer r…`** — issuer risk before you
+touch a token: verified domain, transfer fee, global-freeze / no-freeze
+flags.
+```bash
+xrpl-trade inspect-token --currency FUZZY --issuer r…
+```
+
+**`plan-trade --pair P --side {buy,sell} --amount A --price Px`** —
+read-only estimate: expected fill, price impact vs. mid, max spend.
+```bash
+xrpl-trade plan-trade --pair ARMY/XRP --side buy --amount 1000 --price 0.005
+```
+
+**`reconcile --hash H`** — validated ledger outcome of a submitted
+transaction (prefix of the hash is fine).
+```bash
+xrpl-trade reconcile --hash a2c72140
+```
+
+## Writing (propose → human `--approve` → sign)
+
+**`buy --pair P --amount A --price Px [--expires-in S]`** — propose buying
+BASE with QUOTE at a limit price. Expiry default 3600s, max 86400s.
+```bash
+xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.52
+xrpl-trade buy --pair ARMY/XRP --amount 1000 --price 0.005 --expires-in 600
+```
+
+**`sell --pair P --amount A --price Px [--expires-in S]`** — propose
+selling BASE for QUOTE at a limit price.
+```bash
+xrpl-trade sell --pair XRP/RLUSD --amount 5 --price 1.58
+```
+
+**`trustline (--pair P | --currency C --issuer r…) [--limit N]`** —
+propose a trustline (required before holding/trading any IOU).
+```bash
+xrpl-trade trustline --currency FUZZY --issuer r… --limit 1000000
+xrpl-trade trustline --pair ARMY/XRP --limit 5000
+```
+
+**`cancel --seq N`** — propose cancelling the open offer with sequence N.
+```bash
+xrpl-trade cancel --seq 107197109
+```
+
+**`send --to r… --amount A [--ccy C] [--issuer r…] [--destination-tag N]`**
+— propose a payment. Only to allowlisted `(address, tag)` destinations.
+```bash
+xrpl-trade send --to r… --amount 10 --ccy XRP
+xrpl-trade send --to r… --amount 50 --ccy RLUSD --issuer rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De --destination-tag 12345
+```
+
+## Setup & utilities
+
+**`xrpl-trade setup`** — store address + network. Never touches the seed.
+**`xrpl-trade faucet --network {testnet,devnet}`** — free play-money for a
+fresh wallet. (No mainnet faucet exists — that's the point.)
+
+**`xrpl-sign --hash H`** — check a proposal against policy, print the
+transaction-derived summary. Signs nothing.
+**`xrpl-sign --hash H --approve`** — **human only**: verify envelope,
+enforce policy, sign, submit, wait for the validated result, audit-log it.
+**`xrpl-sign --list`** — pending (unapproved) proposals.
+**`xrpl-sign init-policy`** — write the default `~/.xrpl/policy.json`
+(testnet-locked).
+**`xrpl-sign migrate-policy`** — upgrade a v2/v3 policy file, keeping a
+`.bak`.
+
+## What the signer rejects (fail-closed highlights)
+
+- Proposals older than 24h, or with `created_at` far in the future
+- Envelope/account/action mismatch, or orientation (buy/sell) not matching
+  the actual `TakerPays`/`TakerGets`
+- Any transaction type outside `OfferCreate`/`OfferCancel`/`TrustSet`/`Payment`
+- Smuggled fields: `Paths`, `SendMax`, `DeliverMin`, `Memos`,
+  partial-payment flags, `TxnSignature`/`SigningPubKey` in proposals
+- NaN/Infinity amounts, fees, or sequences
+- Pairs not in `~/.xrpl/approved.json`, or issuers that don't match
+- Assets with no `spend_limits` entry (blocked, not defaulted)
+- Limit prices > `max_deviation_bps` from the depth-weighted book reference
+- Books that are one-sided, thinner than `min_book_depth`, or wider than
+  `max_spread_bps`
+- Payments to non-allowlisted destinations; tag conflicts; tag-required
+  destinations without a tag (fails closed even on lookup errors)
+- Offers living longer than `max_offer_lifetime_seconds`
+- Seed whose derived address ≠ the proposal's account
+- Policy/state files not owner-only `0600`
