@@ -29,7 +29,7 @@ Amounts are in BASE units; price is QUOTE per BASE. `--pair` resolves from your 
 | `xrpl-trade nft-buy --offer-index <idx>` | Verify the sell offer from the ledger, then PROPOSE accepting it | Yes |
 | `xrpl-trade nft-bid --token-id <id> --seller r… --price-xrp 5` | PROPOSE a buy offer (bid) — disabled by default, must be opted into | Yes |
 | `xrpl-trade nft-inventory [address]` | List NFTs owned by an account | No |
-| `xrpl-trade nft-send --token-id <id> --to <name|address>` | Gift/transfer an NFT via 0-XRP transfer offer (recipient accepts to claim) | Yes |
+| `xrpl-trade nft-send --token-id <id> --to <name-or-address>` | Gift/transfer an NFT via 0-XRP transfer offer (recipient accepts to claim) | Yes |
 | `xrpl-trade nft-new` | New mints from your favorite artists, with prices and xrp.cafe links | No |
 
 Royalty is 0–5000 bps (default 1000 = 10%) and immutable after mint.
