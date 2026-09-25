@@ -24,7 +24,8 @@ Amounts are in BASE units; price is QUOTE per BASE. `--pair` resolves from your 
 
 | Command | What it does | Needs approval |
 | --- | --- | --- |
-| `xrpl-trade nft-mint --file art.png --name "…" [--royalty-bps 1000]` | Pin art + metadata to IPFS (your Pinata key), PROPOSE minting | Yes |
+| `xrpl-trade nft-stage --file <path> --name <name>` | Validate + hash artwork LOCALLY — zero network calls — prints a stage id | No |
+| `xrpl-trade nft-pin-and-propose --stage <id>` | Pin staged art + metadata to IPFS (external write via your Pinata key), then PROPOSE the mint. Pinning now happens inside the approved action, not before it | Yes |
 | `xrpl-trade nft-list --token-id <id> --price-xrp 25` | PROPOSE listing an owned NFT for sale (XRP, sell offer, expiry required) | Yes |
 | `xrpl-trade nft-buy --offer-index <idx>` | Verify the sell offer from the ledger, then PROPOSE accepting it | Yes |
 | `xrpl-trade nft-bid --token-id <id> --seller r… --price-xrp 5` | PROPOSE a buy offer (bid) — disabled by default, must be opted into | Yes |
@@ -68,11 +69,29 @@ Local onboarding — your display name, watch-only addresses, memberships, inter
 | `xrpl-trade profile add-interest <tag>` / `remove-interest` | Open interest tags (e.g. `trading`) | No |
 | `xrpl-trade profile clear` | Delete the profile | No |
 
+## Giveaway (v0.6.0)
+
+Newly public in v0.6.0 — a Friday community giveaway paid from the donation wallet.
+
+| Command | What it does | Needs approval |
+| --- | --- | --- |
+| `xrpl-trade giveaway opt-in` | Opt in with a 1-drop payment (destination tag 777) to the donation wallet | No |
+| `xrpl-trade giveaway entrants` | List eligible entrants | No |
+| `xrpl-trade giveaway draw` | Verifiable Friday draw from a future ledger hash | No |
+| `xrpl-trade giveaway status` | Entrants, config, donation-wallet inventory | No |
+| `xrpl-trade giveaway gift --to <winner> --amount <n> --ccy XRP` | PROPOSE a gift from the donation wallet — a human approves each gift; never auto-sends | Yes |
+| `xrpl-trade giveaway setup` | Narrow giveaway signing policy | No |
+| `xrpl-trade giveaway announce` | Draft winner announcement | No |
+
 ## Setup & signing
 
 | Command | What it does | Needs approval |
 | --- | --- | --- |
 | `xrpl-trade setup` | Store address + network (no seed, ever) | No |
 | `xrpl-trade faucet` | Fund a fresh testnet/devnet wallet | No |
-| `xrpl-sign --hash <prefix> --approve` | Sign + submit a proposal — only after the human has already approved that exact hash. The flag is not the approval; a CLI flag can never be human authorization | Human approval of the exact hash must already exist |
+| `xrpl-sign --hash <full-64-char-hash> --approve` | Sign + submit a proposal — only after the human has already approved that exact full 64-character hash. The flag is not the approval; a CLI flag can never be human authorization. Short prefixes are read-only listing only — they can never approve | Human approval of the exact hash must already exist |
 | `xrpl-sign init-policy` / `migrate-policy` | Write / upgrade the policy file | No |
+
+## Deployment profiles (v0.6.0)
+
+Testnet-safe by default. Mainnet requires the Muse vault signer with per-transaction human approval (supported). The Xaman/hardware-wallet human signer is the recommended community path. Autonomous same-user agents: testnet-only, at your own risk — 0600 file permissions do not stop a same-user process.
