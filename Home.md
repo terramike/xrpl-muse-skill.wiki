@@ -11,6 +11,26 @@ You (prompt) → xrpl-trade (proposes, never signs) → you (review the hash)
 Nothing moves without a human approving the exact proposal hash. The agent
 that talks to you can never sign — it never even sees your seed.
 
+## v0.6.0 — security release
+
+- **Fail-closed spend state** — no silent defaults; assets without spend
+  limits are blocked, not guessed.
+- **Validated-ledger NFT reads** — sell offers and inventory verified
+  against validated ledger data before you act.
+- **Terminal-output sanitization** — untrusted on-ledger strings can't
+  inject terminal escapes.
+- **Full-hash approval** — `xrpl-sign --approve` now requires the full
+  64-character proposal hash; short prefixes are read-only listing only.
+- **Two-step IPFS pinning** — `nft-stage` validates and hashes artwork
+  locally with zero network calls; `nft-pin-and-propose` pins inside the
+  approved action.
+- **Honest deployment docs** — Muse vault signer with per-transaction
+  human approval for mainnet; Xaman/hardware-wallet human signer is the
+  recommended community path.
+- **Friday community giveaway** — newly public: opt in with 1 drop,
+  verifiable draw from a future ledger hash, human-approved gifts from the
+  donation wallet.
+
 ## Install with your agent
 
 **Testnet path (recommended).** Copy-paste this into your Muse (or any
@@ -79,4 +99,4 @@ xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
 | [[FAQ]] | Troubleshooting and honest answers |
 | [[Command Overview]] | Every command on one page — the fastest tour of what the skill can do |
 
-*This wiki documents v0.5.x (current release: v0.5.3).*
+*This wiki documents v0.6.x (current release: v0.6.0).*
