@@ -60,10 +60,8 @@ xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
 
 ## What this skill is (and isn't)
 
-- **It is** a propose → approve → sign machine for XRPL `OfferCreate`,
-  `OfferCancel`, `TrustSet`, and `Payment` transactions, with policy-gated
-  limits, book-quality checks, and an audit trail.
-- **It also** mints, lists, and buys NFTs (your own Pinata IPFS key, XRP-only), keeps an artist favorites watchlist, and searches the XRPresso marketplace read-only — buying there happens in their UI, by a human.
+- **It is** a propose → approve → sign machine for XRPL `OfferCreate`, `OfferCancel`, `TrustSet`, and `Payment` transactions (plus `NFTokenMint`/`NFTokenCreateOffer`/`NFTokenAcceptOffer` once you opt into NFTs), with policy-gated limits, book-quality checks, and an audit trail.
+- **It also** mints, lists, and buys NFTs (your own Pinata IPFS key, XRP-only), keeps an artist favorites watchlist, searches the XRPresso marketplace read-only (buying happens in their UI, by a human), and builds a local user profile (`xrpl-trade profile`) for personalized reminders and menus — the profile never leaves your machine.
 - **It isn't** a trading bot. There is no autonomy, no scheduling, no
   "watch the market and buy the dip." Every single transaction needs your
   explicit approval of its exact hash.
@@ -73,7 +71,6 @@ xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
 ## Wiki map
 
 | Page | For |
-|---|---|
 | [[User Guide]] | Setup, policy, pairs, the ceremony, funding with fiat |
 | [[Prompt Library]] | Copy-paste prompts that show what the skill can do |
 | [[Command Reference]] | Every command and flag, with examples |
@@ -82,4 +79,4 @@ xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
 | [[FAQ]] | Troubleshooting and honest answers |
 | [[Command Overview]] | Every command on one page — the fastest tour of what the skill can do |
 
-*This wiki documents v0.5.x (current release: v0.5.2).*
+*This wiki documents v0.5.x (current release: v0.5.3).*
