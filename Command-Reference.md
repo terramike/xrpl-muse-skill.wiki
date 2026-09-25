@@ -94,6 +94,12 @@ xrpl-trade nft-mint --file art.png --name "Neon Drift" --description "Series 1, 
 
 **`nft-inventory [address]`** — NFTs owned by an account (read-only).
 
+**`nft-send --token-id ID --to <name|r-address> [--expires-in S]`** (v0.5.2) — propose gifting/transferring an NFT. Resolves the recipient from your favorites (case-insensitive) or a classic address. Creates a 0-XRP transfer offer with required expiry (default 24h) — the recipient must accept to claim it; accepting goes through `nft-buy` (needs the buy-side policy toggle on).
+
+```
+xrpl-trade nft-send --token-id 0009…B2B6 --to gridwizard
+```
+
 **`nft-buy --offer-index I`** — verify the sell offer from the ledger, then propose accepting it (XRP only). Re-verifies at signing time; refuses buy offers and IOU amounts.
 
 **`nft-bid --token-id ID --seller r… --price-xrp P`** — propose a buy offer (bid). **Disabled by default** — opt in via the `nft` policy section.
