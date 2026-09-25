@@ -63,6 +63,7 @@ xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
 - **It is** a propose → approve → sign machine for XRPL `OfferCreate`,
   `OfferCancel`, `TrustSet`, and `Payment` transactions, with policy-gated
   limits, book-quality checks, and an audit trail.
+- **It also** mints, lists, and buys NFTs (your own Pinata IPFS key, XRP-only), keeps an artist favorites watchlist, and searches the XRPresso marketplace read-only — buying there happens in their UI, by a human.
 - **It isn't** a trading bot. There is no autonomy, no scheduling, no
   "watch the market and buy the dip." Every single transaction needs your
   explicit approval of its exact hash.
@@ -79,5 +80,6 @@ xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
 | [[Technical Reference]] | Envelope format, policy schema, internals |
 | [[Security]] | Trust model, platform boundary, advisories |
 | [[FAQ]] | Troubleshooting and honest answers |
+| [[Command Overview]] | Every command on one page — the fastest tour of what the skill can do |
 
-*This wiki documents v0.4.x (current release: v0.4.0).*
+*This wiki documents v0.5.x (current release: v0.5.1).*
