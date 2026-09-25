@@ -82,6 +82,34 @@ xrpl-trade send --to r… --amount 10 --ccy XRP
 xrpl-trade send --to r… --amount 50 --ccy RLUSD --issuer rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De --destination-tag 12345
 ```
 
+## NFTs (v0.5)
+
+**`nft-mint --file F --name N [--description D] [--royalty-bps B] [--taxon T]`** — pin art + metadata to IPFS with your own Pinata key (`PINATA_JWT`), then propose minting. Royalty 0–5000 bps, default 1000 (10%), **immutable after mint**. Flags: transferable + burnable.
+
+```
+xrpl-trade nft-mint --file art.png --name "Neon Drift" --description "Series 1, piece 3"
+```
+
+**`nft-list --token-id ID --price-xrp P [--destination r…]`** — propose listing an owned NFT for sale. XRP only, sell offers only, ledger expiry required (default 24h). `--destination` makes it a private sale.
+
+**`nft-inventory [address]`** — NFTs owned by an account (read-only).
+
+**`nft-buy --offer-index I`** — verify the sell offer from the ledger, then propose accepting it (XRP only). Re-verifies at signing time; refuses buy offers and IOU amounts.
+
+**`nft-bid --token-id ID --seller r… --price-xrp P`** — propose a buy offer (bid). **Disabled by default** — opt in via the `nft` policy section.
+
+**`nft-new`** — new mints from your favorite artists, with prices and xrp.cafe links (read-only).
+
+## Favorites (v0.5)
+
+**`favorites add <name> <address>`** — watch an artist wallet (local file). **`favorites list`**, **`favorites rename <old> <new>`**, **`favorites remove <name>`**. Read-only, no approvals.
+
+## XRPresso discovery (v0.5.1)
+
+Anonymous read-only search of the XRPresso marketplace (no key). Every result carries an `xrpresso.io` deep link — you buy in their UI.
+
+**`xrpresso listings [--q …] [--sort …]`** — marketplace listings. **`xrpresso nfts`** — XRPresso-native NFT listings. **`xrpresso auctions`** — live auctions. **`xrpresso listing <id>`** — full detail. **`xrpresso stats`** — aggregates. **`xrpresso categories`** — category keys.
+
 ## Setup & utilities
 
 **`xrpl-trade setup`** — store address + network. Never touches the seed.
@@ -103,7 +131,7 @@ enforce policy, sign, submit, wait for the validated result, audit-log it.
 - Proposals older than 24h, or with `created_at` far in the future
 - Envelope/account/action mismatch, or orientation (buy/sell) not matching
   the actual `TakerPays`/`TakerGets`
-- Any transaction type outside `OfferCreate`/`OfferCancel`/`TrustSet`/`Payment`
+- Any transaction type outside the policy's `allowed_tx_types` (defaults: `OfferCreate`/`OfferCancel`/`TrustSet`/`Payment`, plus `NFTokenMint`/`NFTokenCreateOffer`/`NFTokenAcceptOffer` once you opt into NFTs)
 - Smuggled fields: `Paths`, `SendMax`, `DeliverMin`, `Memos`,
   partial-payment flags, `TxnSignature`/`SigningPubKey` in proposals
 - NaN/Infinity amounts, fees, or sequences
