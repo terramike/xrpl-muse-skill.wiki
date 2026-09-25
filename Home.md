@@ -82,11 +82,13 @@ xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
 
 - **It is** a propose → approve → sign machine for XRPL `OfferCreate`, `OfferCancel`, `TrustSet`, and `Payment` transactions (plus `NFTokenMint`/`NFTokenCreateOffer`/`NFTokenAcceptOffer` once you opt into NFTs), with policy-gated limits, book-quality checks, and an audit trail.
 - **It also** mints, lists, and buys NFTs (your own Pinata IPFS key, XRP-only), keeps an artist favorites watchlist, searches the XRPresso marketplace read-only (buying happens in their UI, by a human), and builds a local user profile (`xrpl-trade profile`) for personalized reminders and menus — the profile never leaves your machine.
+- **It also** creates fresh local wallets safely — `xrpl-trade wallet create` writes the seed straight to `~/.xrpl/config.json` (0600) and never displays it; `xrpl-trade wallet backup` shows it exactly once for write-down.
+- **It also** signs with your ledger-verified RegularKey when one is set — `xrpl-sign` reads it from the validated ledger at signing time, fails closed on mismatch, prints the auth path, and records it in the audit log.
 - **It isn't** a trading bot. There is no autonomy, no scheduling, no
-  "watch the market and buy the dip." Every single transaction needs your
-  explicit approval of its exact hash.
+"watch the market and buy the dip." Every single transaction needs your
+explicit approval of its exact hash.
 - **It isn't** an exchange account. Your keys stay yours; the seed lives
-  only in your secret manager / vault, never in a config file.
+only in your secret manager / vault, never in a config file.
 
 ## Wiki map
 
@@ -99,4 +101,4 @@ xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
 | [[FAQ]] | Troubleshooting and honest answers |
 | [[Command Overview]] | Every command on one page — the fastest tour of what the skill can do |
 
-*This wiki documents v0.6.x (current release: v0.6.0).*
+*This wiki documents v0.6.x (current release: v0.6.1).*
