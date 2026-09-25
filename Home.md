@@ -82,4 +82,4 @@ xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.50
 | [[FAQ]] | Troubleshooting and honest answers |
 | [[Command Overview]] | Every command on one page — the fastest tour of what the skill can do |
 
-*This wiki documents v0.5.x (current release: v0.5.1).*
+*This wiki documents v0.5.x (current release: v0.5.2).*
