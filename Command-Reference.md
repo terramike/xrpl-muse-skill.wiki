@@ -86,10 +86,19 @@ xrpl-trade send --to r… --amount 50 --ccy RLUSD --issuer rMxCKbEDwqr76QuheSUMd
 
 ## NFTs (v0.5)
 
-**`nft-mint --file F --name N [--description D] [--royalty-bps B] [--taxon T]`** — pin art + metadata to IPFS with your own Pinata key (`PINATA_JWT`), then
-propose minting. Royalty 0–5000 bps, default 1000 (10%), **immutable after mint**. Flags: transferable + burnable.
+**`nft-stage --file F --name N [--description D] [--royalty-bps B] [--taxon T]`** (v0.6.0) — validate + hash the artwork LOCALLY with zero network calls,
+then print a stage id. `--file` is required and must live inside the NFT media directory (`~/.xrpl/media` by default). `--name` is required.
+`--royalty-bps` defaults to 1000 (10%) and is **immutable after mint**; `--taxon` defaults to 0. Fully local: no IPFS, no ledger, no proposal.
 ```bash
-xrpl-trade nft-mint --file art.png --name "Neon Drift" --description "Series 1, piece 3"
+xrpl-trade nft-stage --file ~/.xrpl/media/art.png --name "Neon Drift" --description "Series 1, piece 3"
+```
+
+**`nft-pin-and-propose --stage ID`** (v0.6.0) — pin the staged art + metadata JSON to IPFS (external write via your own Pinata key, `PINATA_JWT`),
+then PROPOSE the `NFTokenMint`. Pinning now happens inside the approved action, not before it.
+```bash
+xrpl-trade nft-pin-and-propose --stage stage_9f2c4a…
+# → prints the full ceremony + proposal hash
+# → NOTHING moves until a human approves that exact hash
 ```
 
 **`nft-list --token-id ID --price-xrp P [--destination r…] [--expires-in S]`** — propose listing an owned NFT for sale. XRP only, sell offers only, ledger expiry required
@@ -147,6 +156,33 @@ xrpl-trade profile set alerts.threshold_pct 3
 The profile never leaves your machine: no network, no proposals, no signing. Memberships drive reminders (e.g. DAO vote reminders), alert settings drive
 price-move alerts, interests personalize menus.
 
+## Giveaway (v0.6.0)
+
+Newly public in v0.6.0 — a Friday community giveaway paid from the donation wallet. Entry = exactly 1 drop to the donation wallet with destination
+tag 777, and entrants must also have at least one other wallet action.
+
+**`giveaway opt-in`** — opt in with a 1-drop payment (destination tag 777) to the donation wallet.
+```bash
+xrpl-trade giveaway opt-in
+```
+
+**`giveaway entrants`** — list eligible entrants (read-only).
+
+**`giveaway draw`** — the verifiable Friday draw. Winner selection is `sha256(ledger_hash + ":" + opt-in hashes in address order) mod N` —
+selection-only and independently verifiable against the ledger by anyone.
+
+**`giveaway status`** — entrants, giveaway config, and donation-wallet inventory (read-only).
+
+**`giveaway gift --to <winner> --amount <n> --ccy XRP`** — PROPOSE a gift from the donation wallet. A human approves the exact proposal hash for each gift —
+never auto-sends.
+```bash
+xrpl-trade giveaway gift --to rWinner… --amount 5 --ccy XRP
+```
+
+**`giveaway setup`** — write the narrow giveaway signing policy (donation-wallet scope only).
+
+**`giveaway announce`** — draft the winner announcement text (no ledger write).
+
 ## Setup & utilities
 
 **`xrpl-trade setup`** — store address + network. Never touches the seed.
@@ -154,9 +190,11 @@ price-move alerts, interests personalize menus.
 fresh wallet. (No mainnet faucet exists — that's the point.)
 
 **`xrpl-sign --hash H`** — check a proposal against policy, print the
-transaction-derived summary. Signs nothing.
-**`xrpl-sign --hash H --approve`** — **human only, and only after the human has already approved that exact hash in conversation.** The flag is not the
-approval — a CLI flag can never be human authorization. Verifies the envelope, enforces policy, signs, submits, waits for the validated result, audit-logs it.
+transaction-derived summary. Signs nothing. A short hash prefix is fine for
+this read-only check.
+**`xrpl-sign --hash <full-64-char-hash> --approve`** — **human only, and only after the human has already approved that exact full 64-character hash
+in conversation.** Short prefixes are read-only listing only — they can never approve. The flag is not the approval — a CLI flag can never be human
+authorization. Verifies the envelope, enforces policy, signs, submits, waits for the validated result, audit-logs it.
 **`xrpl-sign --list`** — pending (unapproved) proposals.
 **`xrpl-sign init-policy`** — write the default `~/.xrpl/policy.json`
 (testnet-locked).
