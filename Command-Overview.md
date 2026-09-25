@@ -50,8 +50,8 @@ Anonymous, read-only, no API key. Results carry deep links — you buy in XRPres
 | --- | --- | --- |
 | `xrpl-trade xrpresso listings [--q …]` | Search marketplace listings | No |
 | `xrpl-trade xrpresso nfts [--q …] [--sort price_asc]` | XRPresso-native NFT listings | No |
-| `xrpl-trade xrpresso auctions` | Live NFT auctions | No |
 | `xrpl-trade xrpresso listing <id>` | Full detail for one listing | No |
+| `xrpl-trade xrpresso auctions` | Live NFT auctions | No |
 | `xrpl-trade xrpresso stats` | Marketplace aggregates | No |
 | `xrpl-trade xrpresso categories` | Listing category keys | No |
 
@@ -89,6 +89,8 @@ Newly public in v0.6.0 — a Friday community giveaway paid from the donation wa
 | --- | --- | --- |
 | `xrpl-trade setup` | Store address + network (no seed, ever) | No |
 | `xrpl-trade faucet` | Fund a fresh testnet/devnet wallet | No |
+| `xrpl-trade wallet create [--force]` | Generate a fresh local wallet — seed goes straight to `~/.xrpl/config.json` (0600), never displayed | No |
+| `xrpl-trade wallet backup` | Display the seed exactly once for write-down | No |
 | `xrpl-sign --hash <full-64-char-hash> --approve` | Sign + submit a proposal — only after the human has already approved that exact full 64-character hash. The flag is not the approval; a CLI flag can never be human authorization. Short prefixes are read-only listing only — they can never approve | Human approval of the exact hash must already exist |
 | `xrpl-sign init-policy` / `migrate-policy` | Write / upgrade the policy file | No |
 
