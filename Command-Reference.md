@@ -90,7 +90,7 @@ xrpl-trade send --to r… --amount 50 --ccy RLUSD --issuer rMxCKbEDwqr76QuheSUMd
 then print a stage id. `--file` is required and must live inside the NFT media directory (`~/.xrpl/media` by default). `--name` is required.
 `--royalty-bps` defaults to 1000 (10%) and is **immutable after mint**; `--taxon` defaults to 0. Fully local: no IPFS, no ledger, no proposal.
 ```bash
-xrpl-trade nft-stage --file ~/.xrpl/media/art.png --name "Neon Drift" --description "Series 1, piece 3"
+xrpl-trade nft-stage --file ~/.xrpl/media/art.png --name \"Neon Drift\" --description \"Series 1, piece 3\"
 ```
 
 **`nft-pin-and-propose --stage ID`** (v0.6.0) — pin the staged art + metadata JSON to IPFS (external write via your own Pinata key, `PINATA_JWT`),
@@ -141,7 +141,7 @@ Anonymous read-only search of the XRPresso marketplace (no key). Every result ca
 
 **`profile set <key> <value>`** — keys: `display_name`, `alerts.price_moves`, `alerts.threshold_pct`.
 ```bash
-xrpl-trade profile set display_name "Mike"
+xrpl-trade profile set display_name \"Mike\"
 xrpl-trade profile set alerts.threshold_pct 3
 ```
 
@@ -168,7 +168,7 @@ xrpl-trade giveaway opt-in
 
 **`giveaway entrants`** — list eligible entrants (read-only).
 
-**`giveaway draw`** — the verifiable Friday draw. Winner selection is `sha256(ledger_hash + ":" + opt-in hashes in address order) mod N` —
+**`giveaway draw`** — the verifiable Friday draw. Winner selection is `sha256(ledger_hash + \":\" + opt-in hashes in address order) mod N` —
 selection-only and independently verifiable against the ledger by anyone.
 
 **`giveaway status`** — entrants, giveaway config, and donation-wallet inventory (read-only).
@@ -182,6 +182,22 @@ xrpl-trade giveaway gift --to rWinner… --amount 5 --ccy XRP
 **`giveaway setup`** — write the narrow giveaway signing policy (donation-wallet scope only).
 
 **`giveaway announce`** — draft the winner announcement text (no ledger write).
+
+## Wallet (v0.6.1)
+
+Safe local wallet creation. The seed is written straight to `~/.xrpl/config.json` (owner-only `0600`, atomic write) and is **never displayed** — not by `create`, not by `setup`, not by `faucet`.
+
+**`wallet create [--force]`** — generate a fresh ed25519 wallet and store its seed in `~/.xrpl/config.json`. The seed is never displayed. Refuses to overwrite an existing seed unless `--force` is passed. `setup` onboarding also offers generation (default: no).
+```bash
+xrpl-trade wallet create
+```
+
+**`wallet backup`** — display the seed **exactly once** so you can write it down. Shows a chat-transcript warning, and the backup is audit-logged without the seed. After this, the seed is never shown again.
+```bash
+xrpl-trade wallet backup
+```
+
+A fresh wallet needs at least 1 XRP to activate on mainnet (the account reserve). On testnet/devnet, fund it with `xrpl-trade faucet --network testnet`.
 
 ## Setup & utilities
 
