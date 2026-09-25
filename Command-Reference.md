@@ -1,7 +1,9 @@
 # Command Reference
 
 Two programs. `xrpl-trade` **proposes** (never signs, never sees the seed).
-`xrpl-sign` **signs** (only with human `--approve` for an exact hash).
+`xrpl-sign` **signs** — and only after the human has already approved that
+exact proposal hash. The `--approve` flag is not the approval: a CLI flag
+can never be human authorization.
 Global flag: `--network {mainnet,testnet,devnet}` overrides the configured
 network for reads.
 
@@ -13,7 +15,7 @@ Conventions: `--amount` is always **BASE** units, `--price` is always
 **`balance [address]`** — XRP + trustline balances.
 ```bash
 xrpl-trade balance
-xrpl-trade balance r9e34ga9YxYHYoCe7UtWWpuLjp4iKs3gkB
+xrpl-trade balance r…
 ```
 
 **`quote --pair P [--limit N]`** — order book top-of-book for any pair.
@@ -48,7 +50,7 @@ transaction (prefix of the hash is fine).
 xrpl-trade reconcile --hash a2c72140
 ```
 
-## Writing (propose → human `--approve` → sign)
+## Writing (propose → human approves the exact hash → sign)
 
 **`buy --pair P --amount A --price Px [--expires-in S]`** — propose buying
 BASE with QUOTE at a limit price. Expiry default 3600s, max 86400s.
@@ -84,23 +86,26 @@ xrpl-trade send --to r… --amount 50 --ccy RLUSD --issuer rMxCKbEDwqr76QuheSUMd
 
 ## NFTs (v0.5)
 
-**`nft-mint --file F --name N [--description D] [--royalty-bps B] [--taxon T]`** — pin art + metadata to IPFS with your own Pinata key (`PINATA_JWT`), then propose minting. Royalty 0–5000 bps, default 1000 (10%), **immutable after mint**. Flags: transferable + burnable.
-
-```
+**`nft-mint --file F --name N [--description D] [--royalty-bps B] [--taxon T]`** — pin art + metadata to IPFS with your own Pinata key (`PINATA_JWT`), then
+propose minting. Royalty 0–5000 bps, default 1000 (10%), **immutable after mint**. Flags: transferable + burnable.
+```bash
 xrpl-trade nft-mint --file art.png --name "Neon Drift" --description "Series 1, piece 3"
 ```
 
-**`nft-list --token-id ID --price-xrp P [--destination r…]`** — propose listing an owned NFT for sale. XRP only, sell offers only, ledger expiry required (default 24h). `--destination` makes it a private sale.
+**`nft-list --token-id ID --price-xrp P [--destination r…] [--expires-in S]`** — propose listing an owned NFT for sale. XRP only, sell offers only, ledger expiry required
+(default 24h). `--destination` makes it a private sale.
 
 **`nft-inventory [address]`** — NFTs owned by an account (read-only).
 
-**`nft-send --token-id ID --to <name|r-address> [--expires-in S]`** (v0.5.2) — propose gifting/transferring an NFT. Resolves the recipient from your favorites (case-insensitive) or a classic address. Creates a 0-XRP transfer offer with required expiry (default 24h) — the recipient must accept to claim it; accepting goes through `nft-buy` (needs the buy-side policy toggle on).
-
-```
+**`nft-send --token-id ID --to <name|r-address> [--expires-in S]`** (v0.5.2) — propose gifting/transferring an NFT. Resolves the recipient from your favorites
+(case-insensitive) or a classic address. Creates a 0-XRP transfer offer with required expiry (default 24h) — the recipient must accept to claim it; accepting
+goes through `nft-buy` (needs the buy-side policy toggle on).
+```bash
 xrpl-trade nft-send --token-id 0009…B2B6 --to gridwizard
 ```
 
-**`nft-buy --offer-index I`** — verify the sell offer from the ledger, then propose accepting it (XRP only). Re-verifies at signing time; refuses buy offers and IOU amounts.
+**`nft-buy --offer-index I`** — verify the sell offer from the ledger, then propose accepting it (XRP only). Re-verifies at signing time; refuses buy offers and
+IOU amounts.
 
 **`nft-bid --token-id ID --seller r… --price-xrp P`** — propose a buy offer (bid). **Disabled by default** — opt in via the `nft` policy section.
 
@@ -108,13 +113,39 @@ xrpl-trade nft-send --token-id 0009…B2B6 --to gridwizard
 
 ## Favorites (v0.5)
 
-**`favorites add <name> <address>`** — watch an artist wallet (local file). **`favorites list`**, **`favorites rename <old> <new>`**, **`favorites remove <name>`**. Read-only, no approvals.
+**`favorites add <name> <address>`** — watch an artist wallet (local file). **`favorites list`**, **`favorites rename <old> <new>`**, **`favorites remove
+<name>`**. Read-only, no approvals.
 
 ## XRPresso discovery (v0.5.1)
 
 Anonymous read-only search of the XRPresso marketplace (no key). Every result carries an `xrpresso.io` deep link — you buy in their UI.
 
-**`xrpresso listings [--q …] [--sort …]`** — marketplace listings. **`xrpresso nfts`** — XRPresso-native NFT listings. **`xrpresso auctions`** — live auctions. **`xrpresso listing <id>`** — full detail. **`xrpresso stats`** — aggregates. **`xrpresso categories`** — category keys.
+**`xrpresso listings [--q …] [--sort …]`** — marketplace listings. **`xrpresso nfts`** — XRPresso-native NFT listings. **`xrpresso auctions`** — live auctions.
+**`xrpresso listing <id>`** — full detail. **`xrpresso stats`** — aggregates. **`xrpresso categories`** — category keys.
+
+## Profile (v0.5.3)
+
+**`profile init`** — interactive questionnaire: display name, watch-only addresses, memberships, interests, alert preferences. Stored locally in
+`~/.xrpl/profile.json` (owner-only `0600`, schema v1). **Never asks for a seed** — seed-like input is refused with a warning and never stored.
+
+**`profile show`** — print the current profile.
+
+**`profile set <key> <value>`** — keys: `display_name`, `alerts.price_moves`, `alerts.threshold_pct`.
+```bash
+xrpl-trade profile set display_name "Mike"
+xrpl-trade profile set alerts.threshold_pct 3
+```
+
+**`profile add-address r…` / `remove-address`** — watch-only XRPL addresses (checksum-verified; seed-like strings refused, never stored).
+
+**`profile add-membership <tag>` / `remove-membership`** — open membership tags (e.g. `xaodao`).
+
+**`profile add-interest <tag>` / `remove-interest`** — open interest tags (e.g. `trading`).
+
+**`profile clear`** — delete the profile.
+
+The profile never leaves your machine: no network, no proposals, no signing. Memberships drive reminders (e.g. DAO vote reminders), alert settings drive
+price-move alerts, interests personalize menus.
 
 ## Setup & utilities
 
@@ -124,8 +155,8 @@ fresh wallet. (No mainnet faucet exists — that's the point.)
 
 **`xrpl-sign --hash H`** — check a proposal against policy, print the
 transaction-derived summary. Signs nothing.
-**`xrpl-sign --hash H --approve`** — **human only**: verify envelope,
-enforce policy, sign, submit, wait for the validated result, audit-log it.
+**`xrpl-sign --hash H --approve`** — **human only, and only after the human has already approved that exact hash in conversation.** The flag is not the
+approval — a CLI flag can never be human authorization. Verifies the envelope, enforces policy, signs, submits, waits for the validated result, audit-logs it.
 **`xrpl-sign --list`** — pending (unapproved) proposals.
 **`xrpl-sign init-policy`** — write the default `~/.xrpl/policy.json`
 (testnet-locked).
@@ -137,7 +168,8 @@ enforce policy, sign, submit, wait for the validated result, audit-log it.
 - Proposals older than 24h, or with `created_at` far in the future
 - Envelope/account/action mismatch, or orientation (buy/sell) not matching
   the actual `TakerPays`/`TakerGets`
-- Any transaction type outside the policy's `allowed_tx_types` (defaults: `OfferCreate`/`OfferCancel`/`TrustSet`/`Payment`, plus `NFTokenMint`/`NFTokenCreateOffer`/`NFTokenAcceptOffer` once you opt into NFTs)
+- Any transaction type outside the policy's `allowed_tx_types` (defaults: `OfferCreate`/`OfferCancel`/`TrustSet`/`Payment`, plus
+  `NFTokenMint`/`NFTokenCreateOffer`/`NFTokenAcceptOffer` once you opt into NFTs)
 - Smuggled fields: `Paths`, `SendMax`, `DeliverMin`, `Memos`,
   partial-payment flags, `TxnSignature`/`SigningPubKey` in proposals
 - NaN/Infinity amounts, fees, or sequences
