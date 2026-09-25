@@ -30,9 +30,13 @@ that talks to you can never sign — it never even sees your seed.
 - **Friday community giveaway** — newly public: opt in with 1 drop,
   verifiable draw from a future ledger hash, human-approved gifts from the
   donation wallet.
+- **Community directory** — `references/xrpl-community-directory.md`:
+  curated directory of XRPL community members, projects, tools, wallets,
+  media, XRP Café creator profiles, and public account addresses, with
+  per-entry verification labels. Reference data only — never used to
+  auto-fill a transaction.
 
-## Install with your agent
-
+## Install with your age
 **Testnet path (recommended).** Copy-paste this into your Muse (or any
 agent with a terminal):
 
