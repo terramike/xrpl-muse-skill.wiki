@@ -25,7 +25,7 @@ Amounts are in BASE units; price is QUOTE per BASE. `--pair` resolves from your 
 | Command | What it does | Needs approval |
 | --- | --- | --- |
 | `xrpl-trade nft-stage --file <path> --name <name>` | Validate + hash artwork LOCALLY — zero network calls — prints a stage id | No |
-| `xrpl-trade nft-pin-and-propose --stage <id>` | Pin staged art + metadata to IPFS (external write via your Pinata key), then PROPOSE the mint. Pinning now happens inside the approved action, not before it | Yes |
+| `xrpl-trade nft-pin-and-propose --stage <id> --approve-stage <full-sha256>` | Check independent stage approval before vault credential access/upload; pin staged art and PROPOSE the mint | Yes |
 | `xrpl-trade nft-list --token-id <id> --price-xrp 25` | PROPOSE listing an owned NFT for sale (XRP, sell offer, expiry required) | Yes |
 | `xrpl-trade nft-buy --offer-index <idx>` | Verify the sell offer from the ledger, then PROPOSE accepting it | Yes |
 | `xrpl-trade nft-bid --token-id <id> --seller r… --price-xrp 5` | PROPOSE a buy offer (bid) — disabled by default, must be opted into | Yes |
@@ -75,7 +75,7 @@ Newly public in v0.6.0 — a Friday community giveaway paid from the donation wa
 
 | Command | What it does | Needs approval |
 | --- | --- | --- |
-| `xrpl-trade giveaway opt-in` | Opt in with a 1-drop payment (destination tag 777) to the donation wallet | No |
+| `xrpl-trade giveaway opt-in` | PROPOSE an opt-in 1-drop payment (destination tag 777); normal exact-hash approval required | Yes |
 | `xrpl-trade giveaway entrants` | List eligible entrants | No |
 | `xrpl-trade giveaway draw` | Verifiable Friday draw from a future ledger hash | No |
 | `xrpl-trade giveaway status` | Entrants, config, donation-wallet inventory | No |
@@ -83,17 +83,29 @@ Newly public in v0.6.0 — a Friday community giveaway paid from the donation wa
 | `xrpl-trade giveaway setup` | Narrow giveaway signing policy | No |
 | `xrpl-trade giveaway announce` | Draft winner announcement | No |
 
-## Setup & signing
+## Setup & signing (v0.8 remediation)
 
 | Command | What it does | Needs approval |
 | --- | --- | --- |
-| `xrpl-trade setup` | Store address + network (no seed, ever) | No |
+| `xrpl-trade setup` | Register a public address, or optionally generate a local testnet/devnet wallet; mainnet provisioning is vault-only | No |
 | `xrpl-trade faucet` | Fund a fresh testnet/devnet wallet | No |
-| `xrpl-trade wallet create [--force]` | Generate a fresh local wallet — seed goes straight to `~/.xrpl/config.json` (0600), never displayed | No |
-| `xrpl-trade wallet backup` | Display the seed exactly once for write-down | No |
-| `xrpl-sign --hash <full-64-char-hash> --approve` | Sign + submit a proposal — only after the human has already approved that exact full 64-character hash. The flag is not the approval; a CLI flag can never be human authorization. Short prefixes are read-only listing only — they can never approve | Human approval of the exact hash must already exist |
+| `xrpl-trade wallet create --network testnet` | Create local test wallet with typed, network/account-bound credential storage | No |
+| `xrpl-trade wallet create --network mainnet` | Refused; provision mainnet credentials in the secure vault | No |
+| `xrpl-trade wallet backup --network testnet` | Display a local testnet seed once for offline backup; run outside chat to avoid transcript exposure | No |
+| `xrpl-trade wallet backup --network mainnet` | Refused; mainnet backup remains in the secure vault | No |
+| `xrpl-trade wallet forget-seed` | Remove legacy disk seed after address confirmation | No |
+| `xrpl-sign --profile <name> --hash <full-64-char-hash> --approve` | Verify profile/envelope/policy, sign, submit, and wait for a validated result. Muse must gate this on genuine approval; the CLI flag alone is not approval | Human approval of the exact operation |
 | `xrpl-sign init-policy` / `migrate-policy` | Write / upgrade the policy file | No |
+| `xrpl-sign init-profiles` | Create named account/network/credential/policy/state bindings from configured public settings | No |
+| `xrpl-sign sync-profile --profile <name>` | Record the reviewed policy digest after a deliberate policy edit | No |
+| `xrpl-sign recover-state` | Fail-closed validation or explicitly reviewed state reconstruction; preserves damaged source | No |
+| `xrpl-sign migrate-state --profile <name> --legacy-state {default,giveaway}` | Copy validated old liabilities into stable account/network accounting namespace | No |
+| `xrpl-trade doctor` | Read-only local diagnostics; cannot attest Muse's deployed vault/runtime boundary | No |
 
-## Deployment profiles (v0.6.0)
+## Mainnet release gate
 
-Testnet-safe by default. Mainnet requires the Muse vault signer with per-transaction human approval (supported). The Xaman/hardware-wallet human signer is the recommended community path. Autonomous same-user agents: testnet-only, at your own risk — 0600 file permissions do not stop a same-user process.
+The v0.8 remediation is under review. Mainnet must remain blocked until
+Muse's real human-approval, vault-injection, and protected signer/dependency
+boundaries have been verified in the deployed environment. Same-user local
+execution is not sufficient; `0600` does not prevent same-user changes.
+Other bots need their own independently verified credential boundary.

@@ -4,8 +4,9 @@ Two programs. `xrpl-trade` **proposes** (never signs, never sees the seed).
 `xrpl-sign` **signs** — and only after the human has already approved that
 exact proposal hash. The `--approve` flag is not the approval: a CLI flag
 can never be human authorization.
-Global flag: `--network {mainnet,testnet,devnet}` overrides the configured
-network for reads.
+Global flag: `--network {mainnet,testnet,devnet}` selects a network for
+supported commands. It never reclassifies an existing credential. Mainnet
+signing requires a named profile bound to the proposal's network and account.
 
 Conventions: `--amount` is always **BASE** units, `--price` is always
 **QUOTE per BASE**. Bare `buy`/`sell` default to the `XRP/RLUSD` pair.
@@ -93,10 +94,10 @@ then print a stage id. `--file` is required and must live inside the NFT media d
 xrpl-trade nft-stage --file ~/.xrpl/media/art.png --name \"Neon Drift\" --description \"Series 1, piece 3\"
 ```
 
-**`nft-pin-and-propose --stage ID`** (v0.6.0) — pin the staged art + metadata JSON to IPFS (external write via your own Pinata key, `PINATA_JWT`),
-then PROPOSE the `NFTokenMint`. Pinning now happens inside the approved action, not before it.
+**`nft-pin-and-propose --stage ID --approve-stage <full-sha256>`** — compare the independently reviewed full stage digest before credentials or upload are accessed, pin the staged art + metadata JSON to IPFS (external write via Muse's vault-provided Pinata credential),
+then PROPOSE the `NFTokenMint`. Pinning is an external write; unreferenced content can remain if a later step fails.
 ```bash
-xrpl-trade nft-pin-and-propose --stage stage_9f2c4a…
+xrpl-trade nft-pin-and-propose --stage <stage-id> --approve-stage <full-reviewed-stage-sha256>
 # → prints the full ceremony + proposal hash
 # → NOTHING moves until a human approves that exact hash
 ```
@@ -161,7 +162,7 @@ price-move alerts, interests personalize menus.
 Newly public in v0.6.0 — a Friday community giveaway paid from the donation wallet. Entry = exactly 1 drop to the donation wallet with destination
 tag 777, and entrants must also have at least one other wallet action.
 
-**`giveaway opt-in`** — opt in with a 1-drop payment (destination tag 777) to the donation wallet.
+**`giveaway opt-in`** — PROPOSE an opt-in 1-drop payment (destination tag 777) to the donation wallet. It requires the normal human approval of the full proposal hash before signing.
 ```bash
 xrpl-trade giveaway opt-in
 ```
@@ -179,47 +180,61 @@ never auto-sends.
 xrpl-trade giveaway gift --to rWinner… --amount 5 --ccy XRP
 ```
 
-**`giveaway setup`** — write the narrow giveaway signing policy (donation-wallet scope only).
+**`giveaway setup`** — write the narrow giveaway signing policy (donation-wallet scope only). Mainnet credentials must come from Muse's secure vault; local giveaway seed files are testnet-only.
 
 **`giveaway announce`** — draft the winner announcement text (no ledger write).
 
-## Wallet (v0.6.1)
+## Wallet (v0.8 remediation)
 
-Safe local wallet creation. The seed is written straight to `~/.xrpl/config.json` (owner-only `0600`, atomic write) and is **never displayed** — not by `create`, not by `setup`, not by `faucet`.
+Mainnet credentials are vault-only. Local testnet credentials use a separate typed, owner-only file bound to network and account; they are not signer fallbacks for mainnet.
 
-**`wallet create [--force]`** — generate a fresh ed25519 wallet and store its seed in `~/.xrpl/config.json`. The seed is never displayed. Refuses to overwrite an existing seed unless `--force` is passed. `setup` onboarding also offers generation (default: no).
+**`wallet create --network testnet [--force]`** — generate a testnet wallet; local credentials are network-tagged and stored separately. Mainnet creation is refused; create mainnet credentials in your secure vault.
 ```bash
-xrpl-trade wallet create
+xrpl-trade wallet create --network testnet
 ```
 
-**`wallet backup`** — display the seed **exactly once** so you can write it down. Shows a chat-transcript warning, and the backup is audit-logged without the seed. After this, the seed is never shown again.
+**`wallet backup --network testnet`** — testnet-only backup flow. Mainnet backup/display is refused; keep mainnet credentials in your vault.
 ```bash
-xrpl-trade wallet backup
+xrpl-trade wallet backup --network testnet
 ```
 
-A fresh wallet needs at least 1 XRP to activate on mainnet (the account reserve). On testnet/devnet, fund it with `xrpl-trade faucet --network testnet`.
+`wallet forget-seed` removes legacy disk seed material only after the explicit wallet-address confirmation. A fresh account needs the current ledger reserve to activate on mainnet. Testnet accounts can use `xrpl-trade faucet --network testnet`.
 
 ## Setup & utilities
 
-**`xrpl-trade setup`** — store address + network. Never touches the seed.
+**`xrpl-trade setup`** — interactive. By default, register an existing public address and network; optionally generate a local wallet only on testnet/devnet. Mainnet credentials must be provisioned in the secure vault.
 **`xrpl-trade faucet --network {testnet,devnet}`** — free play-money for a
 fresh wallet. (No mainnet faucet exists — that's the point.)
 
 **`xrpl-sign --hash H`** — check a proposal against policy, print the
 transaction-derived summary. Signs nothing. A short hash prefix is fine for
 this read-only check.
-**`xrpl-sign --hash <full-64-char-hash> --approve`** — **human only, and only after the human has already approved that exact full 64-character hash
-in conversation.** Short prefixes are read-only listing only — they can never approve. The flag is not the approval — a CLI flag can never be human
-authorization. Verifies the envelope, enforces policy, signs, submits, waits for the validated result, audit-logs it.
+**`xrpl-sign --profile <name> --hash <full-64-char-hash> --approve`** — mainnet requires a named profile and exact full hash. Muse must gate the call and bind real human approval to immutable operation inputs; the flag alone is not approval. Verifies the envelope, enforces policy, signs, submits, waits for a validated result, and audit-logs it.
 **`xrpl-sign --list`** — pending (unapproved) proposals.
 **`xrpl-sign init-policy`** — write the default `~/.xrpl/policy.json`
 (testnet-locked).
 **`xrpl-sign migrate-policy`** — upgrade a v2/v3 policy file, keeping a
 `.bak`.
 
+**`xrpl-sign init-profiles`** — generate named profile bindings from the
+configured public account/policy settings. Review profiles before use.
+**`xrpl-sign sync-profile --profile <name>`** — refresh the policy digest
+after a deliberate, reviewed policy change; old proposals must be rebuilt.
+**`xrpl-sign recover-state`** — validate state without changing it. For an
+explicit recovery, provide the damaged source digest and an independently
+reviewed replacement file/digest; the original is preserved.
+**`xrpl-sign migrate-state --profile <name> --legacy-state {default,giveaway}`**
+— move validated legacy obligations into the stable profile accounting
+namespace using the full source and reviewed replacement digests.
+**`xrpl-trade doctor`** — read-only local profile, signer/helper, file
+protection, and accounting diagnostics. It cannot verify Muse's actual
+vault or protected runtime boundary.
+
 ## What the signer rejects (fail-closed highlights)
 
 - Proposals older than 24h, or with `created_at` far in the future
+- Short approval hashes, profile/account/network mismatches, or changed
+  profile/policy digests
 - Envelope/account/action mismatch, or orientation (buy/sell) not matching
   the actual `TakerPays`/`TakerGets`
 - Any transaction type outside the policy's `allowed_tx_types` (defaults: `OfferCreate`/`OfferCancel`/`TrustSet`/`Payment`, plus
@@ -235,5 +250,9 @@ authorization. Verifies the envelope, enforces policy, signs, submits, waits for
 - Payments to non-allowlisted destinations; tag conflicts; tag-required
   destinations without a tag (fails closed even on lookup errors)
 - Offers living longer than `max_offer_lifetime_seconds`
-- Seed whose derived address ≠ the proposal's account
+- Seed that is not an enabled master key or validated RegularKey for the
+  proposal account
+- Unauthorized master/RegularKey according to the validated ledger
+- Mainnet local credentials, mainnet wallet seed creation, and seed backup
+- Corrupt accounting, incomplete history coverage, or ambiguous submission
 - Policy/state files not owner-only `0600`

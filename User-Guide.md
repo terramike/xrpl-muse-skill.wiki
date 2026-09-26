@@ -1,137 +1,76 @@
 # User Guide
 
-## Install
+The current v0.8 security remediation is under review in [draft PR #1](https://github.com/terramike/xrpl-muse-skill/pull/1). Use testnet until the deployed Muse vault and signer boundary are verified. See [[Security]] before considering mainnet.
+
+## Install and start on testnet
 
 ```bash
 git clone https://github.com/terramike/xrpl-muse-skill.git
 cd xrpl-muse-skill
-./install.sh          # copies the skill into your workspace, installs deps
-```
-
-Or download the release zip from the
-[releases page](https://github.com/terramike/xrpl-muse-skill/releases) —
-same contents, no git needed.
-
-Requirements: Python 3.10+, `pip install -r requirements.txt`
-(pinned in `requirements-locked.txt`; `xrpl-py==5.2.0`).
-
-## Set up (testnet first — always)
-
-```bash
+./install.sh
 xrpl-trade setup
-# Stores your address + network. It NEVER asks for your seed.
-
 xrpl-sign init-policy
-# Writes ~/.xrpl/policy.json — testnet-locked, sane defaults.
-```
-
-Fund your practice wallet with free testnet XRP:
-
-```bash
 xrpl-trade faucet --network testnet
 ```
 
-Then place a play-money trade (see [[Prompt Library]] for ideas). Nothing
-you do on testnet can touch real funds.
+`xrpl-trade setup` asks whether to generate a new wallet (default **no**) and which network to use. Local generation is testnet/devnet only; selecting an existing address stores only public address/network settings. A generated testnet credential is stored separately in a typed, owner-only file bound to the network and account; it is never printed by setup or wallet creation. Do not copy it to mainnet.
 
-## The ceremony (every transaction, every time)
+`xrpl-trade wallet backup --network testnet` displays the testnet seed once for an offline backup. Run that command in your own terminal, not through a chat assistant, so the seed does not enter the conversation transcript. Mainnet seed creation and backup are refused by this CLI.
 
-**Step 1 — propose.** The agent (or you) runs `xrpl-trade`. It builds the
-transaction, autofills it against the live network, and prints the full
-ceremony: account, network, assets *with issuers*, amounts, limit price,
-max spend, fee, sequence, and expiry. It saves a **hash-bound proposal
-envelope** and stops. Nothing is submitted. The proposer never sees your
-seed.
+## The transaction ceremony
+
+1. **Propose:** run an `xrpl-trade` command. It builds an unsigned transaction, prints the account, network, assets and issuers, amount, price, fee, and expiry, then saves a hash-bound proposal. It does not submit.
+2. **Review:** check all proposal terms and verify the full 64-character digest. For NFT buys, independently check the issuer/minter as well as the current seller. For NFT uploads, review the staged file and full digest.
+3. **Approve and sign:** Muse must bind genuine user confirmation to the exact reviewed operation before the vault supplies credentials. Mainnet signing requires a named profile and the full digest:
 
 ```bash
-xrpl-trade buy --pair XRP/RLUSD --amount 5 --price 1.52
-# → proposal a2c72140d080ca0f…  (NOTHING submitted)
+xrpl-sign --profile <name> --hash <full-64-character-hash> --approve
 ```
 
-**Step 2 — you review.** Read the printed ceremony. Check the pair, the
-side, the amount, the price. The hash identifies *that exact transaction* —
-approving it means approving those exact terms.
+The CLI `--approve` flag is only an assertion. A typed command in a transcript is not proof of consent. Without the actual Muse approval and vault boundary, do not sign mainnet transactions.
 
-**Step 3 — approve and sign.** Only a human passes `--approve`, for that
-exact hash:
+Read-only policy review can use a hash prefix, but a prefix can never authorize signing.
+
+## Profiles and policy
+
+Mainnet proposals and signing require a named entry in `~/.xrpl/profiles.json`, which binds account, network, credential reference, policy file/digest, and accounting state. Create a profile file from existing supported configuration with `xrpl-sign init-profiles`; review the generated profile carefully. After a deliberate policy edit, review it and run:
 
 ```bash
-xrpl-sign --hash a2c72140d080ca0f --approve
-# → envelope verified → policy enforced → signed → submitted
-# → waits for the VALIDATED ledger result → appended to the audit log
+xrpl-sign sync-profile --profile <name>
 ```
 
-Without `--approve`, `xrpl-sign` only *checks* the proposal against policy
-and prints a summary. It never signs.
+The profile and policy schemas reject unknown or invalid settings. The v4 policy is testnet-locked by default. Missing per-asset spend limits block that asset; destination payments require an allowlisted address/tag. Do not weaken the policy just to silence a rejection.
 
-> `--approve` is an assertion, not proof. The skill is mainnet-safe only
-> when your platform guarantees a real human confirmed each signing — see
-> [[Security]] for the full boundary.
+## Mainnet provisioning and release status
 
-## Configure your policy (`~/.xrpl/policy.json`)
+The CLI refuses mainnet wallet creation and backup. Provision and store mainnet credentials in the secure vault. Mainnet giveaway credentials are also vault-only. Legacy local seeds must be removed or migrated out before mainnet signing.
 
-Created by `xrpl-sign init-policy` (v3). The fields that matter most:
+Mainnet remains blocked until an operator verifies in the real Muse environment that genuine confirmation gates one-time credential injection and the proposing agent cannot modify the signer, dependencies, profiles, policy, or state. `xrpl-trade doctor` can inspect local files but cannot certify those runtime protections.
 
-| Field | What it does | Default |
-|---|---|---|
-| `network_lock` | The emergency brake. `"testnet"` until you deliberately change it | `testnet` |
-| `spend_limits` | Per-asset `{per_tx, per_day}` caps. **Assets with no entry are blocked** — fail closed | XRP 25 / 100 |
-| `destination_allowlist` | `(address, destination_tag)` pairs allowed to receive payments. Empty = no payments | `[]` |
-| `max_fee_drops` | Max transaction fee | 1000 drops |
-| `max_deviation_bps` | Limit price must be within this of the book reference | 1000 (10%) |
-| `max_spread_bps` | Book spread wider than this → order rejected | 1000 |
-| `min_book_depth` | Minimum funded depth per side (quote units) | 5 |
-| `max_offer_lifetime_seconds` | Offers can't live longer than this | 86400 |
-| `proposal_ttl_seconds` | Proposals expire after this | 86400 (24h) |
+Other bots may use read-only and proposal commands, but do not inherit Muse's secure credential boundary. Do not use another bot for mainnet unless its own vault and approval implementation is independently verified.
 
-**Raise limits deliberately.** The example policy lets XRP move (25/tx,
-100/day) and blocks everything else until you add per-asset caps. That's
-the safe default — RLUSD and other IOUs stay blocked until *you* decide
-their limits. `xrpl-sign migrate-policy` upgrades older policy files,
-keeping a backup.
+## NFT upload review
 
-All policy/state files must be owner-only (`0600`) or the signer refuses
-to run.
-
-## Approved pairs (`~/.xrpl/approved.json`)
-
-Copy `approved.example.json` to `~/.xrpl/approved.json` and add the pairs
-you've vetted. The signer enforces **exact-pair matching** — token
-combinations not listed are denied, and issuers are matched from the
-transaction itself (tickers mean nothing on XRPL; the issuer *is* the
-identity).
+Stage artwork locally, review the file and full SHA-256 digest, then supply that independently reviewed digest:
 
 ```bash
-xrpl-trade pairs   # list your approved pairs
+xrpl-trade nft-stage --file ~/.xrpl/media/art.png --name "Neon Drift"
+xrpl-trade nft-pin-and-propose --stage <stage-id> \
+  --approve-stage <full-reviewed-stage-sha256>
 ```
 
-Bare `buy`/`sell` commands default to `XRP/RLUSD` when no `--pair` is given.
+The stage digest is checked before Pinata credentials are accessed. Muse must bind the reviewed stage ID and digest into its actual approved operation; the CLI flag alone is not approval. Pinning writes externally and can leave content pinned even if a later proposal step fails. The signer separately requires the exact proposal hash approval before an NFT mint is submitted.
 
-## Your seed
+## Doctor and accounting recovery
 
-The signer reads it **only** from the `XRPL_SEED` environment variable,
-provided by your secret manager or vault at signing time. It is never in a
-config file, never in chat, never in the proposal envelope. Keep it that
-way.
+`xrpl-trade doctor` reports local profile, signer/helper, protected-file, and accounting checks plus unresolved reservations. Treat its Muse deployment status as unverified.
 
-## Fund with fiat (optional)
+Never delete or truncate damaged accounting state. Recover only from a reviewed reconstruction after recording the source SHA-256; the signer preserves the damaged file and refuses to discard known liabilities. To migrate legacy accounting, use `xrpl-sign migrate-state` with the profile, legacy state kind, full source digest, and full reviewed migration digest. See [[Technical Reference]] for the safe recovery flow.
 
-No XRP yet? If you've installed the optional companion
-[`changelly_buy`](https://github.com/terramike/changelly-buy) skill, it
-generates a card-buy link
-(buy XRP with a credit/debit card via Changelly). It's link generation
-only — outside the propose → approve → sign boundary, never touches your
-seed. Once the XRP lands in your wallet, trade it here. See the
-[[Prompt Library]] for the funding prompt.
+## More help
 
-## Going to mainnet — checklist
-
-1. Practice on testnet until the ceremony feels boring.
-2. Trade from a **dedicated, limited-funds** wallet — never your life savings.
-3. Set `network_lock` to `mainnet` deliberately, in the policy file.
-4. Set per-asset `spend_limits` that reflect what you can afford to lose.
-5. Meet the [[Security]] platform boundary: real human confirmation per
-   signing, seed released by the vault only on that confirmation, signer +
-   policy behind a boundary the agent can't rewrite.
-
-Without those, stay on testnet. The skill will tell you the same thing.
+- Commands and flags: [[Command Reference]]
+- Security model and release gate: [[Security]]
+- Proposal binding, accounting, migration: [[Technical Reference]]
+- Example prompts: [[Prompt Library]]
+- Troubleshooting: [[FAQ]]

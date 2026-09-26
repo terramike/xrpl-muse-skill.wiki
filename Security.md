@@ -1,74 +1,41 @@
 # Security
 
-The honest version. This skill is *hardened*, not *magic*.
+The skill contains substantial local safeguards. Those safeguards do not prove that the host agent cannot bypass them. The current remediation is in [draft PR #1](https://github.com/terramike/xrpl-muse-skill/pull/1), and **mainnet remains blocked pending verification of the deployed Muse boundary**.
 
-## The platform boundary
+## Muse and the credential boundary
 
-`--approve` is an **assertion**, not evidence of human approval. v0.4 is
-mainnet-ready **only** when all three hold:
+Muse is the primary target because its secure credential vault can gate signing credentials. A safe deployment must show, in Muse itself, that genuine human confirmation is required for every operation; the vault injects the credential only for that approved operation; and the proposing agent cannot rewrite or replace the signer, its dependencies, profiles, policy, or accounting state.
 
-1. **Real user confirmation per signing.** The agent framework must require
-   genuine human confirmation for each `xrpl-sign --approve` — a typed
-   command in a transcript is not consent by itself.
-2. **Vault-gated seed.** `XRPL_SEED` is released to the signer only on that
-   genuine confirmation. The seed is never a hand-exported shell variable
-   sitting in the environment.
-3. **Signer behind a boundary.** The signer binary and the policy file live
-   behind a vault, a separate OS identity, or a privileged signing service
-   the agent cannot rewrite.
+The CLI's `--approve` flag is only an assertion. It does not prove that a person approved anything. `0600` permissions protect against other local users, not software running under the same user. `xrpl-trade doctor`, repository tests, and CI cannot attest the actual Muse vault behavior or deployment isolation. Until those checks are done, treat the skill as **testnet-only**.
 
-Without all three, this is a hardened **testnet** tool. The design states
-this plainly because the alternative — implying the software alone makes
-mainnet safe — would be a lie.
+Other bots may use read-only and proposal features, but without an independently verified secure credential and approval boundary they do not get Muse's intended mainnet protections.
 
-## What the skill protects against
+## Current safeguards
 
-| Threat | Mitigation |
-|---|---|
-| Agent goes rogue / prompt injection | Agent never sees the seed; can't sign; proposals need human `--approve` |
-| Tampered proposal (edited amount, swapped side) | Approval hash covers the canonical tx binary; signer re-verifies |
-| Confused-deputy buy/sell flip | Orientation derived from `TakerPays`/`TakerGets` inside the signer |
-| Smuggled fields (partial payments, memos, paths) | Strict per-type field schemas |
-| Fat-finger limit price | Book-deviation check vs. depth-weighted reference, fail-closed |
-| Daily budget bypass via concurrency | File-locked reservations, ambiguity-safe until validated |
-| Dusting / spam payments | Destination allowlist, empty by default |
-| Lost funds to exchanges | `RequireDestTag` enforced, fail-closed on lookup errors |
-| Stale approvals | 24h proposal TTL; bounded offer lifetimes |
-| Accidental secret exposure | `0600` enforcement on all state files; seed never in envelopes/logs |
+- **Exact operation binding:** proposals use `xrpl-proposal/5`, binding the canonical transaction, account, network, action, profile fingerprint, and policy digest. Signing requires the full 64-character proposal hash. Profile, policy, or credential-context changes invalidate the approval.
+- **Credential restrictions:** mainnet requires a named profile and vault-provided credential. Mainnet wallet creation/backup and local giveaway seed storage are refused. Testnet local credentials use separate typed files bound to network and account.
+- **Strict validation:** profile and policy schemas reject unknown or invalid fields. Transaction schemas reject smuggled fields, invalid numbers, unsupported transaction types, and envelope inconsistencies before signing.
+- **Ledger authorization:** the signer checks a validated ledger snapshot for an enabled master key or authorized RegularKey. NFT ownership and offer checks use validated ledger data; NFT display distinguishes issuer/minter from current seller.
+- **Spend accounting:** reservations are locked and retained while transaction outcomes are ambiguous. Only validated results or proven non-inclusion with complete history coverage settle them. Corrupt state fails closed; recovery preserves source bytes and requires independently reviewed digests.
+- **NFT upload approval:** stage artwork offline, review its full digest independently, then pass that exact digest to `nft-pin-and-propose --approve-stage`. Muse must bind the reviewed digest and stage ID to the approved operation; merely printing or passing a CLI digest is not proof of approval. The code checks the digest before Pinata credentials are read or uploads begin. Pinning is an external write and may leave unreferenced content if a later step fails.
+- **Output and local files:** external display text is sanitized; protected files are checked for owner-only permissions. These checks do not defend against a compromised OS or a same-user process that can rewrite the program.
 
-## What it does NOT protect against
+## Accounting recovery and migration
 
-- **You.** If a human approves a bad hash, the skill obeys. Review the
-  ceremony output every time.
-- **A compromised machine.** If the OS is owned, the seed is reachable.
-  The `0600` checks catch accidents, not attackers.
-- **Issuer risk.** A token's issuer can freeze or rug. `inspect-token`
-  shows you the flags; it can't make a token safe.
-- **Market risk.** Limit orders are not stop-losses. Prices move.
+Never delete damaged state to get the signer running. Preserve it and reconstruct obligations using audit records and validated ledger history. `xrpl-sign recover-state` requires the source digest and a full digest for the reviewed replacement, keeps a backup, and refuses to omit known liabilities.
 
-## Advisory: pre-`c3273e59` buy/sell inversion
+Use `xrpl-sign migrate-state` to move legacy accounting into a profile's stable account/network namespace. It locks source and destination, validates each entry, retains the original file, and writes an identity-bound migration receipt. It refuses an identity mismatch or unresolved migration state.
 
-Versions before commit `c3273e59` contained an offer-orientation bug: a
-buy could be constructed with inverted `TakerGets`/`TakerPays`. It was
-caught by inspecting a mainnet proposal (not by `tesSUCCESS` — submission
-success alone doesn't prove direction). Lesson encoded in the test suite:
-**always dry-run and verify orientation after touching offer code.**
-Fixed in v0.2+; the v0.4 signer additionally derives orientation from the
-transaction itself.
+## Remaining release gate
 
-## Disclosure policy
+The repository changes and Linux CI cannot verify these Muse deployment facts:
 
-Security issues: open a GitHub issue or contact the maintainer privately
-for anything sensitive. Please don't file automated scanner noise —
-read the [[Technical Reference]] first; most "findings" are the documented
-trust model working as intended.
+1. Every signing call is gated by genuine user confirmation of immutable operation inputs.
+2. The vault releases credentials only for that approved operation and never exposes them to the proposing agent.
+3. The signer, runtime dependencies, profile/policy files, and accounting state are protected from modification by the proposing agent.
 
-## Operating advice
+Until an operator verifies these in the actual Muse environment, do not enable mainnet signing or describe the deployment as mainnet-ready. Testnet end-to-end success is not evidence of vault isolation.
 
-- Start on testnet. Stay there until the ceremony is muscle memory.
-- Trade from a dedicated, limited-funds wallet.
-- Set spend limits you'd be comfortable explaining to a friend.
-- Keep the policy file boring: small caps, short offer lifetimes,
-  tight deviation bounds.
-- No autonomous trading. Ever. The skill has no scheduler, no watcher,
-  no auto-approve — keep it that way.
+## Validation
+
+The remediation CI runs deterministic security tests on Linux. The manual faucet-only testnet suite covers payments and NFT mint/list/buy/bid/send/accept paths using temporary homes and testnet wallets. These tests use no mainnet credentials or funds and cannot substitute for Muse deployment verification.

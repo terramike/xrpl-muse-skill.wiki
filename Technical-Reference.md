@@ -1,131 +1,101 @@
 # Technical Reference
 
-How the skill works under the hood. (User-facing commands: [[Command
-Reference]]. Trust model: [[Security]].)
+This page describes the v0.8 security remediation under review in [draft PR #1](https://github.com/terramike/xrpl-muse-skill/pull/1). For commands, see [[Command Reference]]. For the trust boundary and remaining release gate, see [[Security]].
 
-## The proposal envelope (`xrpl-proposal/3`)
+## Proposal envelope: `xrpl-proposal/5`
 
-`xrpl-trade` never submits. It writes a JSON envelope containing the
-**complete, autofilled, unsigned transaction** plus metadata. The approval
-hash covers:
+`xrpl-trade` writes a complete, autofilled, unsigned transaction envelope and never submits it. The proposal hash binds:
 
-- `network`, `account`, `action`, `created_at`, `policy_version`
-- the **canonical XRPL binary** of the transaction
-  (`xrpl.core.binarycodec.encode` — the same bytes the ledger will execute)
+- Format, network, account, action, creation time, and policy version.
+- The named profile and its canonical profile fingerprint.
+- The SHA-256 digest of the exact policy file bytes.
+- The canonical XRPL binary serialization of the complete transaction.
 
-Approving the hash = approving those exact bytes. Anything tampered with —
-including the envelope file itself — fails verification in the signer.
+The signer derives summaries from the transaction; stored summaries are not trusted. Old envelope formats must be rebuilt. Policy edits require review and `xrpl-sign sync-profile --profile <name>` before new proposals use that profile.
 
-## Signer verification pipeline
+## Signing profiles
 
-For `xrpl-sign --hash H --approve`, in order:
+`~/.xrpl/profiles.json` contains named profiles binding account, network, credential reference, absolute policy path, policy digest, and state selection. The file must pass protected-file checks. Mainnet requires a named profile with an environment credential supplied through the secure vault; mainnet cannot use local seed files or CLI overrides to reclassify a credential.
 
-1. **Envelope integrity** — parse, check format is `xrpl-proposal/3`
-   (older formats rejected; rebuild with current `xrpl-trade`), verify
-   the approval hash over the canonical binary.
-2. **Envelope invariants** — envelope account == transaction `Account`;
-   action matches transaction type; buy/sell orientation matches the real
-   `TakerPays`/`TakerGets` fields; `Account`, `Fee`, `Sequence`,
-   `LastLedgerSequence` present; no signature material in the proposal;
-   `created_at` within bounds (rejects far-future and >24h-old proposals).
-3. **Field schemas** — strict per-transaction-type allowlists. `Paths`,
-   `SendMax`, `DeliverMin`, `Memos`, partial-payment flags: rejected.
-4. **Numeric sanity** — NaN/Infinity rejected before any limit comparison.
-5. **Derived summary** — pair, side, amounts, price are computed *from the
-   transaction inside the signer*. There is no summary field to tamper with.
-6. **Exact-pair enforcement** — the (base, base-issuer, quote,
-   quote-issuer) tuple must match `~/.xrpl/approved.json` exactly.
-   Issuers come from the transaction JSON, so a raw issuer string can't
-   bypass the allowlist.
-7. **Spend limits** — per-asset `{per_tx, per_day}` from `spend_limits`.
-   Rolling 24h window, reservations held under a file lock so concurrent
-   signers can't double-spend the daily budget. **No entry = blocked.**
-8. **Book-deviation check** (offers) — limit price within
-   `max_deviation_bps` of a depth-weighted reference built from up to 10
-   levels *per side*. Requires both bid and ask present, funded depth ≥
-   `min_book_depth` per side, spread ≤ `max_spread_bps`. Thin, one-sided,
-   or wide books fail closed.
-9. **Offer lifetime** — `Expiration` required, bounded by
-   `max_offer_lifetime_seconds`.
-10. **Destination policy** (payments) — allowlisted `(address,
-    destination_tag)` only; X-address/tag conflicts rejected;
-    `RequireDestTag` destinations refuse untagged payments, failing closed
-    on lookup errors.
-11. **Seed-address match** — the seed's derived address must equal the
-    proposal account.
-12. **Protected files** — policy, allowlist, state, lock, and audit files
-    must be owner-only `0600`.
-13. **Crash-safe submit** — sign → bind the spend reservation to the
-    signed hash + `LastLedgerSequence` → append audit log → submit →
-    `submit_and_wait` for the **validated** result.
+The signer verifies profile and policy schemas and digests before credential access. Per-account/network spend state uses a stable namespace so profile renames or edits cannot reset accounting. Testnet-only adhoc signing is a development path, not a Muse mainnet boundary.
 
-## Spend reservations (ambiguity-safe)
+## Policy checks
 
-A reservation is created at signing and stays **reserved** until the
-validated ledger result proves what happened:
+Policy schema version is **4**. Unknown fields, invalid values, unsupported networks/types, and non-finite fee limits are rejected. Core gates include:
 
-- validated success → reservation confirmed (counts toward the rolling day)
-- proven non-inclusion (e.g. expired past `LastLedgerSequence`) → released
-- unknown (crash mid-flight) → stays reserved; never double-spent, never
-  released early
+- Strict transaction-type and per-type field allowlists.
+- Exact approved issuer/pair matching for offers.
+- Per-asset per-transaction and rolling 24-hour spend caps; missing limits fail closed.
+- Funded-depth book analysis at one validated ledger index, with both sides, spread, and depth checks.
+- Expiring offers and validated destination-tag enforcement.
+- Validated master-key or RegularKey authorization for the signing account.
+- Full 64-character proposal digest before profile credential access.
 
-A startup sweep reconciles stale reservations against the ledger, so a
-crash can't silently free budget that was actually spent.
+NFT reads pin ownership and offer data to one validated ledger snapshot. The buy ceremony reports issuer/minter separately from seller/current owner. All external display text is sanitized before terminal output.
 
-## Policy schema (v3)
+## NFT staging and pinning
 
-```jsonc
-{
-  "policy_version": 3,
-  "network_lock": "testnet",          // or "mainnet" — the emergency brake
-  "max_fee_drops": 1000,
-  "spend_limits": {
-    "XRP": { "per_tx": "25", "per_day": "100" },
-    "RLUSD.rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De": { "per_tx": "40", "per_day": "150" }
-    // assets without an entry are BLOCKED (fail closed)
-  },
-  "destination_allowlist": [],        // [{address, destination_tag}] — empty = no payments
-  "allowed_tx_types": ["OfferCreate", "OfferCancel", "TrustSet", "Payment"],
-  "max_deviation_bps": 1000,          // 10% from book reference
-  "max_spread_bps": 1000,
-  "min_book_depth": "5",              // quote units per side
-  "max_offer_lifetime_seconds": 86400,
-  "proposal_ttl_seconds": 86400       // 24h
-}
+`nft-stage` validates and hashes artwork locally. The human reviews the full stage digest independently. `nft-pin-and-propose --stage <id> --approve-stage <full-stage-sha256>` checks that independent digest before reading Pinata credentials or uploading. Muse must bind the reviewed stage ID and digest to the human-approved operation; the CLI flag by itself is not approval. The bytes uploaded are the same bytes that were hashed. Pinning is an external, potentially irreversible write; if a later step fails, content can remain pinned without an on-ledger NFT.
+
+The configured media directory is accepted only when its protecting configuration passes owner-only checks. A same-user agent can still alter files if the deployed Muse boundary does not prevent it; see [[Security]].
+
+## Spend reservations and reliable submission
+
+Signing reserves spend under a lock and binds it to the signed transaction hash and `LastLedgerSequence` before submission. A reservation remains pending while the result is ambiguous and does not age out automatically.
+
+- Validated success confirms the spend.
+- Validated failure releases the transaction amount but retains the fee as confirmed XRP spend.
+- Proven non-inclusion releases a reservation only when a successful lookup explicitly reports `txnNotFound` and server-reported complete-ledger history covers the entire submission-to-expiry range.
+- Any incomplete history, timeout, `tooBusy`, malformed response, or other uncertainty preserves the reservation.
+
+Reconciliation groups work by transaction so a multi-asset operation does not charge its fee more than once. See [XRPL reliable transaction submission](https://xrpl.org/docs/concepts/transactions/reliable-transaction-submission).
+
+## Recovery and migration
+
+Corrupt state never becomes an empty balance sheet. `xrpl-sign recover-state` holds the state lock, checks the original full SHA-256, validates a reviewed replacement, preserves the original bytes, and refuses to omit known valid obligations. Malformed or omitted liabilities require explicit reconstruction from audit and validated ledger data.
+
+For legacy accounting, use:
+
+```bash
+xrpl-sign migrate-state --profile <name> --legacy-state default \
+  --state-sha256 <full-source-sha256> \
+  --approve-migration <full-reviewed-sha256>
 ```
 
-Asset keys are `"XRP"` or `"CURRENCY.issuer"`. RLUSD's currency code is
-hex160-encoded per the 5-character rule (handled internally).
+Use `--legacy-state giveaway` for giveaway accounting. The command checks identity, locks source and destination, validates and copies entries, retains the source, and writes a migration receipt. Unresolved legacy obligations block profile accounting until they are reconciled or reviewed and migrated.
 
-## Audit log
+## `doctor`
 
-`~/.xrpl/audit.log` — one JSON line per signed transaction: proposal hash,
-validated result, network. Never secrets. Pair it with `reconcile --hash`
-to rebuild history.
+`xrpl-trade doctor` is read-only. It checks local profiles, signer/helper hashes, protected files, accounting readability, and unresolved reservations without network or credential access. It always reports the actual Muse vault approval and protected-execution boundary as unverified; it cannot certify the deployment.
 
-## File layout
+## Files
 
-```
+```text
 ~/.xrpl/
-  config.json        address + network (from `xrpl-trade setup`; NO seed)
-  policy.json        the policy above (0600)
-  approved.json      your vetted pairs
-  proposals/        pending proposal envelopes (24h TTL)
-  state.json        spend reservations + rolling windows (0600)
-  audit.log         signed-transaction history (0600)
+  config.json          public address + network settings
+  profiles.json        named profile bindings (owner-only)
+  policy.json          strict v4 policy
+  approved.json        vetted pairs and payment destinations
+  proposals/           hash-bound pending proposals
+  accounts/<key>/      stable per-account/network accounting state
+  audit.log            operational signing/reconciliation record
+  local-wallet-testnet.json  typed testnet credential (never mainnet)
+  local-giveaway-testnet.json  typed testnet giveaway credential
 ```
 
-Skill layout: `bin/xrpl-trade` (proposer), `bin/xrpl-sign`
-(policy-gated signer), `bin/xrpl_common.py` (envelopes, policy, allowlist,
-limits), `tests/`.
+Mainnet seeds remain in Muse's secure credential vault. Legacy seed files must be migrated out before mainnet signing. Giveaway testnet credentials are separately typed and tagged; local giveaway seeds are refused for mainnet.
 
-## Test suite
+## Tests
 
-- `tests/test_v04.py` — **78 adversarial logic tests**, no network:
-  envelope tampering, orientation flips, smuggled fields, NaN/Infinity,
-  limit bypasses, race-condition reservations, book-edge cases.
-- `tests/test_e2e_testnet.py` — **21 end-to-end checks on testnet**:
-  propose → approve → sign → persist → validated result, fully isolated in
-  a temporary HOME (never touches the operator's real `~/.xrpl`).
+The CI workflow runs all deterministic `tests/test_*.py` suites on Ubuntu/Linux. The optional manual testnet stage uses temporary homes and faucet wallets only. The workflow passed deterministic and faucet-only testnet suites for the remediation branch, including payment and NFT end-to-end checks. CI does not verify a deployed Muse vault or mainnet safety.
 
-Run: `python -m pytest tests/` from the repo root.
+Run on Linux:
+
+```bash
+python tests/run_tests.py
+python tests/run_tests.py --testnet  # explicit live faucet-only testnet runs
+```
+
+## Prioritized follow-up features
+
+The security remediation does not yet include richer transaction receipts that distinguish actual fills, remaining offers, fees, and unknown outcomes; a direct NFT offer-cancellation command; or giveaway round commitments that freeze entrants and the future-ledger choice before a draw. These remain proposed additions, not current guarantees.

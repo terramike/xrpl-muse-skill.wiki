@@ -2,16 +2,18 @@
 
 ## Getting started
 
-**Why does everything default to testnet?**
-Because testnet XRP is free (see `xrpl-trade faucet`) and mistakes there
-cost nothing. Flip `network_lock` to `mainnet` only when you've done the
-[[User Guide]] mainnet checklist.
+**Why is mainnet blocked?**
+Mainnet requires a named signing profile and a verified Muse deployment
+where genuine human confirmation gates one-time vault credential injection
+and the agent cannot modify the signer or its dependencies. The repository
+and `doctor` cannot verify those runtime facts. Keep using testnet until an
+operator has checked the actual Muse setup; see [[Security]].
 
-**Where's my seed stored?**
-Nowhere in the skill. The signer reads `XRPL_SEED` from the environment —
-your secret manager or vault provides it at signing time, after you
-confirm. If anyone tells you to paste a seed into chat or a config file,
-that's a scam.
+**Where's my mainnet seed stored?**
+In your secure credential vault, never in this skill's local files. Muse
+must release it only after genuine approval. Mainnet local seed creation and
+backup are refused. Testnet local credentials are stored separately in a
+typed file bound to their network and account. Never paste a seed into chat.
 
 **Do I need the [Changelly buy skill](https://github.com/terramike/changelly-buy)?**
 No — it's an optional companion. If your wallet already has XRP, skip it.
@@ -33,8 +35,15 @@ is older than 24h. The signer prints the specific reason — see
 [[Command Reference]] for the full reject list.
 
 **Can I approve by hash prefix?**
-Yes — `reconcile` and `--hash` accept unambiguous prefixes. But read the
-full ceremony output before approving, not just the prefix.
+No. Review commands may accept prefixes, but signing requires the full
+64-character proposal digest. The CLI flag alone does not establish human
+approval; Muse must bind the reviewed operation to the vault call.
+
+**Why did my proposal stop working after a policy edit?**
+The envelope binds the policy digest and complete named profile. After
+deliberately editing and reviewing policy, run
+`xrpl-sign sync-profile --profile <name>` and create a new proposal. Never
+re-use an approval tied to the old policy/profile.
 
 ## Limits & assets
 
@@ -47,6 +56,13 @@ issuer) in your policy when you're ready.
 True rolling 24h windows per asset, enforced with file-locked reservations.
 A reservation stays reserved until the *validated* ledger result proves
 what happened — a crash can't silently free spent budget.
+
+**What if accounting state is corrupt or a transaction outcome is unknown?**
+Do not delete the state file. Corrupt state blocks signing. `recover-state`
+preserves the source and requires full digests for the source and reviewed
+reconstruction; `migrate-state` retains old state and moves validated
+liabilities to the profile's account/network namespace. Timeouts and
+incomplete history keep reservations pending.
 
 **What's the max fee?**
 `max_fee_drops` (default 1000 drops = 0.001 XRP). Anything pricier is
@@ -90,8 +106,15 @@ auto-approve. Every transaction needs a human approving its exact hash.
 That's the entire point of the skill — see [[Security]].
 
 **Which networks are supported?**
-`mainnet`, `testnet`, `devnet` via `--network`. Policy default is
-testnet-locked; the faucet only works on testnet/devnet.
+`mainnet`, `testnet`, and `devnet` are supported. Mainnet signing requires
+the reviewed profile and verified Muse runtime boundary. The faucet is only
+for testnet/devnet.
+
+**What does `xrpl-trade doctor` verify?**
+It checks local profile files, signer/helper hashes, protected-file
+permissions, and readable accounting state without network or credentials.
+It always reports the Muse approval/vault and protected execution boundary
+as unverified.
 
 **Something's wrong — where do I look?**
 1. The signer's rejection message (it's specific).
