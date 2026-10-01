@@ -20,6 +20,44 @@ Every command in the skill, grouped by what it does. Commands marked **PROPOSE**
 
 Amounts are in BASE units; price is QUOTE per BASE. `--pair` resolves from your approved-pairs file, or pass explicit issuers.
 
+## Forensics v2 (v0.10–v0.14)
+
+| Command | What it does | Needs approval |
+| --- | --- | --- |
+| `xrpl-trade flow --address r…` | Value-flow graph from an address's history (delivered value only, `tesSUCCESS`) | No |
+| `xrpl-trade trace --hash H` | Follow a transaction's on-ledger trail | No |
+| `xrpl-trade token-trail <token>` | Movement history of an issued token | No |
+| `xrpl-trade nft-trail <NFTokenID>` | Ownership trail of an NFT, holder verified at a pinned validated ledger | No |
+| `xrpl-trade kyc-report --address r…` | Account summary with risk flags | No |
+| `xrpl-trade cluster --address r…` | Counterparty clusters from history | No |
+
+Forensic commands report on-ledger facts with `LINK:`/`NOTE:` discipline — they never claim common ownership without control overlap. **UNVERIFIED** is shown when a holder can't be pinned to the validated ledger.
+
+## Farm Helper (v0.14.1)
+
+| Command | What it does | Needs approval |
+| --- | --- | --- |
+| `xrpl-trade farm` | Farmers Union overview (read-only) | No |
+| `xrpl-trade farm status` | Program status and current dusting info | No |
+| `xrpl-trade farm qualify --address r…` | Check an address's qualification | No |
+| `xrpl-trade farm treasury` | Treasury holdings | No |
+
+Farm P1+P2 is read-only. Never recommend a trustline without screening the exact issuer; every trustline uses propose → approve → sign.
+
+## Ecosystem (v0.9–v0.13)
+
+| Command | What it does | Needs approval |
+| --- | --- | --- |
+| `xrpl-trade luck` | LuckyHash lottery info | No |
+| `xrpl-trade koi` | Koi NFT info | No |
+| `xrpl-trade xrplf` | XRPL Foundation resources | No |
+| `xrpl-trade coffee` | Coffee & Crypto giveaway info | No |
+| `xrpl-trade xboost` | xBoost X-Spaces engagement info | No |
+| `xrpl-trade validators` | Signed validator-list health | No |
+| `xrpl-trade amendments` | Live amendment vote counts | No |
+| `xrpl-trade stablecoin <SYM>` | Stablecoin supply by chain + price (DefiLlama, aggregator-not-authority) | No |
+| `xrpl-trade oracle <BASE> <QUOTE>` | XLS-47 oracle prices (Band Protocol + DIA, publisher-attested) | No |
+
 ## NFTs (v0.5)
 
 | Command | What it does | Needs approval |
@@ -102,10 +140,11 @@ Newly public in v0.6.0 — a Friday community giveaway paid from the donation wa
 | `xrpl-sign migrate-state --profile <name> --legacy-state {default,giveaway}` | Copy validated old liabilities into stable account/network accounting namespace | No |
 | `xrpl-trade doctor` | Read-only local diagnostics; cannot attest Muse's deployed vault/runtime boundary | No |
 
-## Mainnet release gate
+## Release history
 
-The v0.8 remediation is under review. Mainnet must remain blocked until
-Muse's real human-approval, vault-injection, and protected signer/dependency
-boundaries have been verified in the deployed environment. Same-user local
-execution is not sufficient; `0600` does not prevent same-user changes.
-Other bots need their own independently verified credential boundary.
+- **v0.14.1** — third-party audit of v0.14.0: seven findings fixed, Farm Helper (read-only), nft-new crash fix + scan trim, nft-trail holder verification.
+- **v0.12** — `validators`/`amendments` network watches, `stablecoin` supply, `oracle` XLS-47 prices.
+- **v0.9–v0.13** — ecosystem add-ins: LuckyHash, Koi, XRPLF, Coffee & Crypto, xBoost; forensics v2.
+- **v0.8** — remediation: named profiles, proposal/5 binding, strict validation, full-hash approval.
+
+See [[Home]] for the current release and the release notes on GitHub for full detail.
