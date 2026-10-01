@@ -1,13 +1,14 @@
 # User Guide
 
-The current v0.8 security remediation is under review in [draft PR #1](https://github.com/terramike/xrpl-muse-skill/pull/1). Use testnet until the deployed Muse vault and signer boundary are verified. See [[Security]] before considering mainnet.
+Current release: **v0.14.1**. New users start **read-only by default** — every market read, balance check, and proposal build works keyless; signing stays refused until the typed `xrpl-trade live` ceremony. See [[Security]] for the full safety model.
 
-## Install and start on testnet
+## Install and start
 
 ```bash
 git clone https://github.com/terramike/xrpl-muse-skill.git
 cd xrpl-muse-skill
-./install.sh
+pip install -r requirements-locked.txt
+export PATH="$PWD/bin:$PATH"
 xrpl-trade setup
 xrpl-sign init-policy
 xrpl-trade faucet --network testnet
