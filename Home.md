@@ -1,41 +1,44 @@
-# xrpl-muse-skill
+# xrpl-muse-skill v0.14.1
 
-Trade and manage NFTs on the XRP Ledger through a strict **propose → review → sign** flow. The current security remediation is being reviewed in [draft PR #1](https://github.com/terramike/xrpl-muse-skill/pull/1); it is not a released version.
+Trade the XRP Ledger from the terminal — any token pair — with a hard safety boundary between **proposing** a trade and **signing** it.
 
-`xrpl-trade` builds proposals and never signs. `xrpl-sign` verifies the proposal, checks the policy, and signs only with an exact full-hash approval. The command-line flag `--approve` is not proof of human approval; Muse must enforce genuine confirmation and gate credentials in the deployed runtime.
+- **`xrpl-trade`** builds the transaction, autofills it against the live network, shows you *everything* (account, network, assets + issuers, amounts, limit price, max spend, fee, expiry), seals it in a **hash-bound proposal envelope**, and stops. It never sees your seed. It cannot submit.
+- **`xrpl-sign`** is the only program that touches the seed. It re-verifies the envelope, enforces the policy (spend caps, allowlisted pairs and destinations, fee cap), and signs **only** with explicit human approval of that exact proposal hash.
 
-## Current security work
+## Current release: v0.14.1 (security release)
 
-The v0.8 remediation branch adds named account/network profiles, profile and policy digest binding in `xrpl-proposal/5`, strict profile/policy validation, and full 64-character approval hashes. Mainnet wallet provisioning, backup, and giveaway credentials are vault-only. Local testnet credentials are separately stored, network-tagged, and identity-checked.
+A third-party audit of v0.14.0 raised seven findings; all seven are fixed with focused regression tests:
 
-Other fixes include fail-closed accounting recovery and migration, ambiguity-safe transaction reservations, validated ledger checks for NFT operations and RegularKey authorization, sanitized external display text, and an independently reviewed stage digest before NFT upload credentials or Pinata are accessed. See [[Security]] and [[Technical Reference]] for details.
+- **Spend-state recovery** — corrupt state fails closed; `xrpl-sign recover-state` rebuilds from the audit log
+- **Approval-display sanitization** — ANSI/OSC, control chars, bidi overrides rendered as visible escapes
+- **Strict policy validation** — unknown keys, wrong types, truthy strings, bad addresses rejected
+- **Exact proposal hashes** — `--approve` requires the full 64-hex hash; prefixes are inspection-only
+- **Forensic ledger ranges** — history scans pin one validated ledger
+- **Pinned NFT verification** — seller vs issuer shown separately
+- **Delivered-value flows** — only `tesSUCCESS` `delivered_amount` counted
 
-The branch also adds `xrpl-trade doctor` for local diagnostics and updates installer packaging and security documentation. The actual Muse vault boundary and deployed signer/dependency protection remain **unverified**, so mainnet release stays blocked until those properties are checked in Muse itself.
+Also in v0.14.1: the **Farm Helper** (`xrpl-trade farm` — read-only Farmers Union add-in), **nft-new crash fix** + scan trim, trusted-links updates, and an **nft-trail holder fix** (reported holder verified against the validated ledger).
+
+## Safety first: read-only by default
+
+Fresh installs start **read-only**: every market read, balance check, token safety screen, and proposal build works keyless — signing is refused until you deliberately leave read-only mode with the typed `xrpl-trade live` ceremony.
 
 ## Start here
 
 - New to the skill? Start with [[User Guide]] and use testnet first.
 - Need an operation? See [[Command Reference]] or [[Command Overview]].
 - Want copyable examples? See [[Prompt Library]].
-- Security posture and known limitations: [[Security]].
+- Security posture: [[Security]].
 - Technical formats, state, and recovery: [[Technical Reference]].
 - Troubleshooting: [[FAQ]].
 
-## Testnet quickstart
+## Install
 
 ```bash
-git clone https://github.com/terramike/xrpl-muse-skill.git
+git clone https://github.com/terramike/xrpl-muse-skill
 cd xrpl-muse-skill
-./install.sh
-xrpl-trade setup
-xrpl-sign init-policy
-xrpl-trade faucet --network testnet
+pip install -r requirements-locked.txt
+export PATH="$PWD/bin:$PATH"
+
+xrpl-trade setup            # address + network (never the seed)
 ```
-
-Review the entire proposal ceremony before approving its exact **full 64-character hash**. Do not paste a seed into chat or a shell. Do not use mainnet until Muse's real confirmation, vault injection, and protected signer deployment have been verified.
-
-## Muse focus
-
-Muse is the primary target because its secure credential vault can provide the intended credential boundary. Other agents may run read-only and proposal commands, but they do not inherit that security; each other runtime would need its own independently verified vault and approval boundary before any mainnet use.
-
-*The remediation branch is under review; mainnet readiness is not claimed.*
