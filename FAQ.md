@@ -2,12 +2,8 @@
 
 ## Getting started
 
-**Why is mainnet blocked?**
-Mainnet requires a named signing profile and a verified Muse deployment
-where genuine human confirmation gates one-time vault credential injection
-and the agent cannot modify the signer or its dependencies. The repository
-and `doctor` cannot verify those runtime facts. Keep using testnet until an
-operator has checked the actual Muse setup; see [[Security]].
+**How do I enable signing?**
+Fresh installs are read-only by default. Run `xrpl-trade live` and type `go live` at the prompt (no flag skips this). Mainnet signing requires a named signing profile; `xrpl-sign --approve` refuses while read-only. See [[Security]].
 
 **Where's my mainnet seed stored?**
 In your secure credential vault, never in this skill's local files. Muse
