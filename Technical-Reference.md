@@ -1,6 +1,6 @@
 # Technical Reference
 
-This page describes the v0.8 security remediation under review in [draft PR #1](https://github.com/terramike/xrpl-muse-skill/pull/1). For commands, see [[Command Reference]]. For the trust boundary and remaining release gate, see [[Security]].
+Current as of **v0.14.1**. For commands, see [[Command Reference]]. For the trust boundary, see [[Security]].
 
 ## Proposal envelope: `xrpl-proposal/5`
 
