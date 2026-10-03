@@ -99,3 +99,13 @@ python tests/run_tests.py --testnet  # explicit live faucet-only testnet runs
 ## Prioritized follow-up features
 
 The security remediation does not yet include richer transaction receipts that distinguish actual fills, remaining offers, fees, and unknown outcomes; a direct NFT offer-cancellation command; or giveaway round commitments that freeze entrants and the future-ledger choice before a draw. These remain proposed additions, not current guarantees.
+
+## Spec conventions (STE100)
+
+Specs for this project are written in ASD Simplified Technical English (STE100): one meaning per word, one instruction per sentence, so an AI agent parses the spec with no human in the loop to resolve ambiguity. (Karpathy-suggested approach.)
+
+- **Use it for:** specs, tool descriptions, error messages, inter-agent instructions, system prompts.
+- **Do not use it for:** creative or marketing copy — STE is deliberately flat and literal.
+- **Two modes:** strict (hard caps, one-word-one-meaning) for normative specs and safety text; STE-flavored (structure only, lexical rules advisory) for prose such as READMEs and changelogs.
+- **Tooling:** the [asd-ste100 skill](https://github.com/danyuchn/asd-ste100-skill) — rewrite plus a stdlib linter (`scripts/ste-lint.py`).
+- **Rule:** the linter checks form, not meaning. It cannot verify that a rewrite preserved intent. Always show the diff on rewrites handed to subagents or merged as specs.
