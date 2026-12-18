@@ -42,3 +42,8 @@ export PATH="$PWD/bin:$PATH"
 
 xrpl-trade setup            # address + network (never the seed)
 ```
+## Maintainer profile
+
+The skill's maintainer profile on HOL Guard: https://hol.org/guard/extensions/command.xrpl-muse-skill
+
+A maintainer profile is not a security certification or an official endorsement.

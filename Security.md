@@ -31,3 +31,8 @@ A third-party audit of v0.14.0 raised seven findings; all are fixed with regress
 ## Recovery
 
 Never delete damaged state to get the signer running. `xrpl-sign recover-state` rebuilds from the audit log, keeps a backup of the corrupt file, and refuses to omit known liabilities. If the rebuild can't be trusted, signing stays blocked until you reconcile and attest.
+## HOL Guard
+
+Maintainer profile: https://hol.org/guard/extensions/command.xrpl-muse-skill
+
+A maintainer profile is not a security certification or an official endorsement.
